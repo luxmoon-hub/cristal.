@@ -27,6 +27,7 @@
     <header>
       <h1 id="titulo">Inicio</h1>
       <div class="acciones">
+        <button id="btnBuscar" class="vidrio pastilla" hidden>Buscar música</button>
         <button id="btnArchivos" class="vidrio pastilla">＋ Archivos</button>
         <button id="btnCarpeta" class="vidrio pastilla">Carpeta</button>
       </div>
@@ -50,7 +51,7 @@
     <div id="repFondo"></div>
     <div class="rep-panel">
       <button id="cerrar" class="vidrio redondo" aria-label="Cerrar"><svg><use href="#i-abajo"/></svg></button>
-      <img id="repPortada" alt="">
+      <div class="marco"><img id="repPortada" alt=""></div>
       <div class="rep-texto">
         <h2 id="repTitulo"></h2>
         <p id="repArtista"></p>
@@ -66,6 +67,7 @@
         <button id="repetir" aria-label="Repetir" aria-pressed="false"><svg><use href="#i-repetir"/></svg><sup></sup></button>
       </div>
       <label class="volumen">Volumen <input id="volumen" type="range" min="0" max="1" step="0.01" value="1"></label>
+      <button id="animar" class="vidrio pastilla" aria-pressed="true">Carátula animada</button>
       <h3>A continuación</h3>
       <div id="cola"></div>
     </div>

@@ -67,6 +67,105 @@ function agrupar(lista, clave) {
 const claveAlbum = (p) => JSON.stringify([p.album, p.artistaAlbum]);
 
 /* ---------- Importar ---------- */
+async function crearPista(f, id, nombre) {
+  const m = await leerFlac(f);
+  const t = m.tags;
+  const artista = t.ARTIST || 'Artista desconocido';
+  return {
+    id,
+    titulo: t.TITLE || nombre.replace(/\.flac$/i, ''),
+    artista,
+    artistaAlbum: t.ALBUMARTIST || t['ALBUM ARTIST'] || artista,
+    album: t.ALBUM || 'Álbum desconocido',
+    numero: parseInt(t.TRACKNUMBER) || 0,
+    disco: parseInt(t.DISCNUMBER) || 1,
+    duracion: m.duration, bits: m.bits, hz: m.sampleRate,
+    cover: m.cover, agregado: Date.now(),
+  };
+}
+
+/* ---------- Música del dispositivo (no se copia) ---------- */
+const nativo = window.Android;
+const leerOcultas = () => { try { return JSON.parse(localStorage.getItem('ocultas')) || []; } catch { return []; } };
+const archivoRemoto = (url, size) => ({
+  size,
+  slice: (ini, fin) => ({
+    arrayBuffer: async () => {
+      const r = await fetch(`${url}?ini=${ini}&len=${Math.max(0, Math.min(fin, size) - ini)}`);
+      if (!r.ok) throw new Error('No se pudo leer');
+      return r.arrayBuffer();
+    },
+  }),
+});
+let sincronizando = false;
+async function sincronizar() {
+  if (!nativo || !db || sincronizando) return;
+  const json = nativo.listar();
+  if (json == null) return; // sin permiso
+  sincronizando = true;
+  try {
+    const lista = JSON.parse(json);
+    const clave = (d) => `disp|${d.id}|${d.size}`;
+    const presentes = new Set(lista.map(clave));
+    const idas = pistas.filter((p) => p.mediaId != null && !presentes.has(p.id));
+    for (const p of idas) await transaccion('readwrite', (ps) => ps.delete(p.id));
+    if (idas.length) pistas = pistas.filter((p) => !idas.includes(p));
+    const conocidas = new Set(pistas.map((p) => p.id));
+    const ocultas = new Set(leerOcultas());
+    const nuevas = lista.filter((d) => !conocidas.has(clave(d)) && !ocultas.has(clave(d))
+      && !conocidas.has(`${d.name}|${d.size}`));
+    let n = 0;
+    for (const [i, d] of nuevas.entries()) {
+      aviso(`Buscando música ${i + 1} de ${nuevas.length}…`, 0);
+      try {
+        const pista = await crearPista(archivoRemoto(`media/${d.id}`, d.size), clave(d), d.name);
+        pista.mediaId = d.id;
+        await transaccion('readwrite', (ps) => ps.put(pista));
+        pistas.push(pista);
+        n++;
+      } catch (e) { console.warn(d.name, e); }
+    }
+    if (nuevas.length) aviso(`${n} canciones encontradas`);
+    if (n || idas.length) pintar();
+  } finally { sincronizando = false; }
+}
+
+async function obtenerAudio(p) {
+  if (p.mediaId == null) return transaccion('readonly', (_, au) => au.get(p.id));
+  const r = await fetch(`media/${p.mediaId}`);
+  return r.ok ? r.blob() : null;
+}
+
+/* ---------- Notificación de Android ---------- */
+function avisarEstado() {
+  const p = cola[indice];
+  if (!nativo || !p) return;
+  nativo.estado(p.titulo, p.artista, p.album, !audio.paused,
+    (audio.currentTime || 0) * 1000, (p.duracion || 0) * 1000);
+}
+async function enviarCaratula(p) {
+  if (!nativo) return;
+  let datos = '';
+  if (p.cover) {
+    try {
+      const bmp = await createImageBitmap(p.cover);
+      const c = Object.assign(document.createElement('canvas'), { width: 512, height: 512 });
+      c.getContext('2d').drawImage(bmp, 0, 0, 512, 512);
+      datos = c.toDataURL('image/jpeg', 0.85).split(',')[1];
+    } catch (e) { console.warn(e); }
+  }
+  if (cola[indice] !== p) return;
+  nativo.caratula(datos);
+  avisarEstado();
+}
+function control(orden, valor) {
+  if (orden === 'play') audio.play().catch(() => {});
+  else if (orden === 'pause') audio.pause();
+  else if (orden === 'next') siguiente(false);
+  else if (orden === 'prev') anterior();
+  else if (orden === 'seek') audio.currentTime = valor / 1000;
+}
+
 async function importar(archivos) {
   const flacs = [...archivos].filter((f) => /\.flac$/i.test(f.name));
   if (!flacs.length) return aviso('No se encontraron archivos .flac');
@@ -77,20 +176,7 @@ async function importar(archivos) {
     const id = `${f.name}|${f.size}`;
     if (pistas.some((p) => p.id === id)) continue;
     try {
-      const m = await leerFlac(f);
-      const t = m.tags;
-      const artista = t.ARTIST || 'Artista desconocido';
-      const pista = {
-        id,
-        titulo: t.TITLE || f.name.replace(/\.flac$/i, ''),
-        artista,
-        artistaAlbum: t.ALBUMARTIST || t['ALBUM ARTIST'] || artista,
-        album: t.ALBUM || 'Álbum desconocido',
-        numero: parseInt(t.TRACKNUMBER) || 0,
-        disco: parseInt(t.DISCNUMBER) || 1,
-        duracion: m.duration, bits: m.bits, hz: m.sampleRate,
-        cover: m.cover, agregado: Date.now(),
-      };
+      const pista = await crearPista(f, id, f.name);
       await transaccion('readwrite', (ps, au) => { ps.put(pista); au.put(f, id); });
       pistas.push(pista);
       nuevas++;
@@ -107,6 +193,9 @@ async function importar(archivos) {
 
 async function borrar(p) {
   if (!confirm(`¿Quitar "${p.titulo}" de la biblioteca?`)) return;
+  if (p.mediaId != null) { // el archivo del teléfono no se borra, solo se oculta
+    try { localStorage.setItem('ocultas', JSON.stringify([...leerOcultas(), p.id])); } catch {}
+  }
   await transaccion('readwrite', (ps, au) => { ps.delete(p.id); au.delete(p.id); });
   const actual = cola[indice];
   pistas = pistas.filter((x) => x.id !== p.id);
@@ -117,6 +206,7 @@ async function borrar(p) {
     audio.pause();
     audio.removeAttribute('src');
     indice = -1;
+    nativo?.detener();
     $('mini').hidden = true;
     abrirReproductor(false);
   } else indice = cola.indexOf(actual);
@@ -246,7 +336,7 @@ async function cargar() {
   if (!p) return;
   const miTurno = ++turno;
   audio.pause();
-  const blob = await transaccion('readonly', (_, au) => au.get(p.id));
+  const blob = await obtenerAudio(p).catch(() => null);
   if (miTurno !== turno) return; // el usuario ya cambió de canción
   if (!blob) return aviso('No se encontró el archivo. Vuelve a importarlo.');
   if (urlAudio) URL.revokeObjectURL(urlAudio);
@@ -264,6 +354,7 @@ async function cargar() {
   $('tTotal').textContent = tiempo(p.duracion);
   document.querySelectorAll('.fila').forEach((f) => f.classList.toggle('activa', f.dataset.id === p.id));
   pintarCola();
+  enviarCaratula(p);
 
   if ('mediaSession' in navigator) {
     navigator.mediaSession.metadata = new MediaMetadata({
@@ -365,8 +456,32 @@ audio.ontimeupdate = () => {
     $('tActual').textContent = tiempo(audio.currentTime);
   }
 };
-audio.onplay = audio.onpause = () => document.querySelectorAll('.icono-play')
-  .forEach((u) => u.setAttribute('href', audio.paused ? '#i-play' : '#i-pausa'));
+audio.onplay = audio.onpause = () => {
+  document.querySelectorAll('.icono-play')
+    .forEach((u) => u.setAttribute('href', audio.paused ? '#i-play' : '#i-pausa'));
+  document.body.classList.toggle('sonando', !audio.paused);
+  avisarEstado();
+};
+audio.onseeked = avisarEstado;
+
+/* ---------- Carátulas animadas ---------- */
+function animar(si) {
+  document.body.classList.toggle('animadas', si);
+  $('animar').setAttribute('aria-pressed', si);
+  $('animar').textContent = `Carátula animada: ${si ? 'sí' : 'no'}`;
+  try { localStorage.setItem('animadas', si ? '1' : '0'); } catch {}
+}
+$('animar').onclick = () => animar(!document.body.classList.contains('animadas'));
+let preferencia = null;
+try { preferencia = localStorage.getItem('animadas'); } catch {}
+animar(preferencia !== '0');
+
+$('btnBuscar').hidden = !nativo;
+$('btnBuscar').onclick = () => {
+  try { localStorage.removeItem('ocultas'); } catch {}
+  nativo.pedirPermisos(true);
+  sincronizar();
+};
 audio.onended = () => siguiente(true);
 audio.onerror = () => { if (audio.getAttribute('src')) aviso('Este navegador no pudo reproducir el archivo'); };
 
@@ -393,4 +508,8 @@ addEventListener('keydown', (e) => {
   }
   pintar();
   pintarCola();
+  if (nativo && db) {
+    await sincronizar();
+    nativo.pedirPermisos(false);
+  }
 })();

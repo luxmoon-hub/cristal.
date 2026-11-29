@@ -57,7 +57,7 @@ small { color: var(--suave); font-size: 13px; }
 .fila .borrar { padding: 8px 12px; color: var(--suave); }
 
 .cabecera { display: flex; gap: 24px; align-items: flex-end; flex-wrap: wrap; margin-bottom: 20px; }
-.cabecera img { width: 220px; height: 220px; border-radius: 20px; box-shadow: 0 16px 40px #0009; }
+.cabecera img { width: 220px; flex: none; height: 220px; border-radius: 20px; box-shadow: 0 16px 40px #0009; }
 .cabecera .acciones { margin-top: 14px; }
 .vacio { text-align: center; padding: 48px 24px; border-radius: 28px; max-width: 480px; margin: 40px auto; }
 .vacio p { color: var(--suave); margin: 8px 0 20px; }
@@ -74,7 +74,20 @@ small { color: var(--suave); font-size: 13px; }
 #repFondo { position: fixed; inset: -80px; background-size: cover; background-position: center; filter: blur(60px) saturate(180%) brightness(.55); }
 .rep-panel { position: relative; max-width: 440px; margin: 0 auto; padding: calc(16px + env(safe-area-inset-top, 0px)) 24px 40px; text-align: center; }
 .redondo { width: 44px; height: 44px; border-radius: 50%; display: grid; place-items: center; margin-bottom: 16px; }
-#repPortada { width: min(100%, 46vh); aspect-ratio: 1; margin: 0 auto 20px; border-radius: 24px; box-shadow: 0 24px 60px #000a; }
+.marco { position: relative; width: min(100%, 46vh); aspect-ratio: 1; margin: 0 auto 20px; border-radius: 24px; overflow: hidden; box-shadow: 0 24px 60px #000a; }
+#repPortada { width: 100%; height: 100%; }
+#animar { margin-top: 16px; }
+
+/* Carátulas en movimiento: zoom y paneo lentos, destello y fondo vivo */
+.animadas #repPortada, .animadas .cabecera img { animation: respira 14s ease-in-out infinite alternate; animation-play-state: paused; }
+.animadas .marco::after { content: ""; position: absolute; inset: -50%; pointer-events: none; mix-blend-mode: soft-light;
+  background: conic-gradient(from 0deg, transparent, #fff9, transparent 25%, #ff5c7a88, transparent 55%, #5cc8ff88, transparent 80%);
+  animation: gira 12s linear infinite; animation-play-state: paused; }
+.animadas #repFondo { animation: deriva 18s ease-in-out infinite alternate; animation-play-state: paused; }
+.animadas.sonando #repPortada, .animadas.sonando .cabecera img, .animadas.sonando .marco::after, .animadas.sonando #repFondo { animation-play-state: running; }
+@keyframes respira { 0% { transform: scale(1.02); } 50% { transform: scale(1.16) translate(3%, -2%); } 100% { transform: scale(1.1) translate(-3%, 2%) rotate(1.5deg); } }
+@keyframes gira { to { transform: rotate(360deg); } }
+@keyframes deriva { to { transform: scale(1.35) rotate(12deg); } }
 .rep-texto h2 { font-size: 22px; overflow-wrap: anywhere; }
 .rep-texto p { color: var(--suave); }
 .chip { display: inline-block; margin: 10px 0; padding: 3px 12px; border-radius: 99px; font-size: 12px; font-weight: 600; }
@@ -102,4 +115,4 @@ h3 { text-align: left; margin: 28px 0 8px; }
   .cabecera { justify-content: center; text-align: center; }
   .cabecera .acciones { justify-content: center; }
 }
-@media (prefers-reduced-motion: reduce) { *, #fondo { animation: none !important; transition: none !important; } }
+@media (prefers-reduced-motion: reduce) { *, #fondo, .marco::after { animation: none !important; transition: none !important; } }
