@@ -71,10 +71,10 @@ public class MainActivity extends Activity {
     protected void onCreate(Bundle estado) {
         super.onCreate(estado);
         web = new WebView(this);
-        web.setBackgroundColor(Color.rgb(13, 11, 20));
+        web.setBackgroundColor(Color.rgb(10, 10, 10));
 
         FrameLayout raiz = new FrameLayout(this);
-        raiz.setBackgroundColor(Color.rgb(13, 11, 20));
+        raiz.setBackgroundColor(Color.rgb(10, 10, 10));
         raiz.addView(web);
         // Evita que la interfaz quede debajo de las barras del sistema
         raiz.setOnApplyWindowInsetsListener((v, insets) -> {
@@ -250,16 +250,22 @@ public class MainActivity extends Activity {
         @JavascriptInterface
         public String listar() {
             if (!concedido(permisoAudio())) return null;
-            String[] columnas = { MediaStore.Audio.Media._ID,
-                    MediaStore.Audio.Media.DISPLAY_NAME, MediaStore.Audio.Media.SIZE };
+            String[] columnas = { MediaStore.Audio.Media._ID, MediaStore.Audio.Media.DISPLAY_NAME,
+                    MediaStore.Audio.Media.SIZE, MediaStore.Audio.Media.DURATION };
+            String nombre = MediaStore.Audio.Media.DISPLAY_NAME;
+            // Sin tonos de llamada, alarmas ni avisos
+            String filtro = "(" + nombre + " LIKE ? OR " + nombre + " LIKE ?) AND "
+                    + MediaStore.Audio.Media.IS_RINGTONE + "=0 AND "
+                    + MediaStore.Audio.Media.IS_ALARM + "=0 AND "
+                    + MediaStore.Audio.Media.IS_NOTIFICATION + "=0";
             try (Cursor c = getContentResolver().query(MediaStore.Audio.Media.EXTERNAL_CONTENT_URI,
-                    columnas, MediaStore.Audio.Media.DISPLAY_NAME + " LIKE ?",
-                    new String[] { "%.flac" }, null)) {
+                    columnas, filtro, new String[] { "%.flac", "%.mp3" }, null)) {
                 if (c == null) return null;
                 JSONArray lista = new JSONArray();
                 while (c.moveToNext()) {
                     lista.put(new JSONObject().put("id", c.getLong(0))
-                            .put("name", c.getString(1)).put("size", c.getLong(2)));
+                            .put("name", c.getString(1)).put("size", c.getLong(2))
+                            .put("duration", c.getLong(3)));
                 }
                 return lista.toString();
             } catch (Exception e) {

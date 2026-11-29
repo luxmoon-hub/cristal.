@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <meta name="theme-color" content="#0d0b14">
+  <meta name="theme-color" content="#0a0a0a">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <title>Cristal</title>
@@ -27,9 +27,9 @@
     <header>
       <h1 id="titulo">Inicio</h1>
       <div class="acciones">
-        <button id="btnBuscar" class="vidrio pastilla" hidden>Buscar música</button>
-        <button id="btnArchivos" class="vidrio pastilla">＋ Archivos</button>
-        <button id="btnCarpeta" class="vidrio pastilla">Carpeta</button>
+        <button id="btnBuscar" class="vidrio redondo" aria-label="Buscar música en el teléfono" title="Buscar música en el teléfono" hidden><svg><use href="#i-refrescar"/></svg></button>
+        <button id="btnArchivos" class="redondo primario" aria-label="Añadir archivos" title="Añadir archivos"><svg><use href="#i-mas"/></svg></button>
+        <button id="btnCarpeta" class="vidrio redondo" aria-label="Añadir carpeta" title="Añadir carpeta"><svg><use href="#i-carpeta"/></svg></button>
       </div>
     </header>
     <input id="busqueda" class="vidrio" type="search" placeholder="Canciones, álbumes o artistas" aria-label="Buscar" hidden>
@@ -63,14 +63,14 @@
       <div class="controles">
         <button id="aleatorio" aria-label="Aleatorio" aria-pressed="false"><svg><use href="#i-azar"/></svg></button>
         <button data-accion="anterior" aria-label="Anterior"><svg><use href="#i-ant"/></svg></button>
-        <button data-accion="alternar" class="vidrio grande" aria-label="Reproducir o pausar"><svg><use class="icono-play" href="#i-play"/></svg></button>
+        <button data-accion="alternar" class="grande primario" aria-label="Reproducir o pausar"><svg><use class="icono-play" href="#i-play"/></svg></button>
         <button data-accion="siguiente" aria-label="Siguiente"><svg><use href="#i-sig"/></svg></button>
         <button id="repetir" aria-label="Repetir" aria-pressed="false"><svg><use href="#i-repetir"/></svg><sup></sup></button>
       </div>
       <label class="volumen">Volumen <input id="volumen" type="range" min="0" max="1" step="0.01" value="1"></label>
       <div class="opciones">
-        <button id="btnLetra" class="vidrio pastilla" aria-pressed="true">Letra</button>
-        <button id="animar" class="vidrio pastilla" aria-pressed="true">Carátula animada</button>
+        <button id="btnLetra" class="opcion" aria-pressed="true"><svg><use href="#i-letra"/></svg><span>Letra</span></button>
+        <button id="animar" class="opcion" aria-pressed="true"><svg><use href="#i-destello"/></svg><span>Animación</span></button>
       </div>
       <h3>A continuación</h3>
       <div id="cola"></div>
@@ -79,11 +79,17 @@
 
   <div id="aviso" class="vidrio" role="status" hidden></div>
 
-  <input id="inArchivos" type="file" accept=".flac,audio/flac,audio/x-flac" multiple hidden>
+  <input id="inArchivos" type="file" accept=".flac,.mp3,audio/flac,audio/x-flac,audio/mpeg" multiple hidden>
   <input id="inCarpeta" type="file" webkitdirectory multiple hidden>
   <audio id="audio" preload="metadata"></audio>
 
   <svg xmlns="http://www.w3.org/2000/svg" style="display:none">
+    <symbol id="i-mas" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="i-carpeta" viewBox="0 0 24 24"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="i-refrescar" viewBox="0 0 24 24"><path d="M20 11a8 8 0 1 0-2.3 6.3M20 4v7h-7" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="i-quitar" viewBox="0 0 24 24"><path d="M6 12h12" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="i-letra" viewBox="0 0 24 24"><path d="M5 4h14a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2h-8l-5 4v-4H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2zM8 9h8M8 12.5h5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="i-destello" viewBox="0 0 24 24"><path d="M11 3l2 6 6 2-6 2-2 6-2-6-6-2 6-2zM19 16v5M16.500 18.500h5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></symbol>
     <symbol id="i-inicio" viewBox="0 0 24 24"><path d="M3 11 12 3l9 8v10h-6v-6H9v6H3z"/></symbol>
     <symbol id="i-album" viewBox="0 0 24 24"><path fill-rule="evenodd" d="M12 2a10 10 0 1 1 0 20 10 10 0 0 1 0-20zm0 7a3 3 0 1 0 0 6 3 3 0 0 0 0-6z"/></symbol>
     <symbol id="i-artista" viewBox="0 0 24 24"><circle cx="12" cy="7" r="5"/><path d="M3 22c0-5 4-8 9-8s9 3 9 8z"/></symbol>

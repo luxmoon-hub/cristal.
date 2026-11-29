@@ -31,6 +31,14 @@ function transaccion(modo, fn) {
 }
 
 /* ---------- Utilidades ---------- */
+function icono(nombre) {
+  const ns = 'http://www.w3.org/2000/svg';
+  const svg = document.createElementNS(ns, 'svg');
+  const uso = document.createElementNS(ns, 'use');
+  uso.setAttribute('href', `#i-${nombre}`);
+  svg.append(uso);
+  return svg;
+}
 function crear(tag, props = {}, ...hijos) {
   const e = Object.assign(document.createElement(tag), props);
   e.append(...hijos.filter(Boolean));
@@ -41,7 +49,7 @@ const tiempo = (s) => {
   return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
 };
 const SIN_PORTADA = 'data:image/svg+xml,' + encodeURIComponent(
-  '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><defs><linearGradient id="g" x2="1" y2="1"><stop stop-color="#7b4ae2"/><stop offset="1" stop-color="#ff5c7a"/></linearGradient></defs><rect width="100" height="100" fill="url(#g)"/><path d="M42 32l26-5v35a8 7 0 1 1-4-6V37l-18 3.500V68a8 7 0 1 1-4-6z" fill="#fff" opacity=".85"/></svg>');
+  '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><defs><linearGradient id="g" x2="1" y2="1"><stop stop-color="#726e68"/><stop offset="1" stop-color="#371e1e"/></linearGradient></defs><rect width="100" height="100" fill="url(#g)"/><path d="M42 32l26-5v35a8 7 0 1 1-4-6V37l-18 3.500V68a8 7 0 1 1-4-6z" fill="#fff" opacity=".85"/></svg>');
 function portada(p) {
   if (!p || !p.cover) return SIN_PORTADA;
   if (!portadas.has(p.id)) portadas.set(p.id, URL.createObjectURL(p.cover));
@@ -67,19 +75,34 @@ function agrupar(lista, clave) {
 const claveAlbum = (p) => JSON.stringify([p.album, p.artistaAlbum]);
 
 /* ---------- Importar ---------- */
-async function crearPista(f, id, nombre) {
-  const m = await leerFlac(f);
+const ES_AUDIO = /\.(flac|mp3)$/i;
+// Los MP3 no indican su duración en las etiquetas: se la preguntamos al reproductor
+function medir(blob) {
+  return new Promise((ok) => {
+    const a = new Audio();
+    const url = URL.createObjectURL(blob);
+    const listo = (v) => { URL.revokeObjectURL(url); ok(Number.isFinite(v) ? v : 0); };
+    a.onloadedmetadata = () => listo(a.duration);
+    a.onerror = () => listo(0);
+    setTimeout(() => listo(0), 5000);
+    a.preload = 'metadata';
+    a.src = url;
+  });
+}
+async function crearPista(f, id, nombre, duracionConocida = 0) {
+  const m = await leerAudio(f);
+  const duracion = m.duration || duracionConocida || (f instanceof Blob ? await medir(f) : 0);
   const t = m.tags;
   const artista = t.ARTIST || 'Artista desconocido';
   return {
     id,
-    titulo: t.TITLE || nombre.replace(/\.flac$/i, ''),
+    titulo: t.TITLE || nombre.replace(ES_AUDIO, ''),
     artista,
     artistaAlbum: t.ALBUMARTIST || t['ALBUM ARTIST'] || artista,
     album: t.ALBUM || 'Álbum desconocido',
     numero: parseInt(t.TRACKNUMBER) || 0,
     disco: parseInt(t.DISCNUMBER) || 1,
-    duracion: m.duration, bits: m.bits, hz: m.sampleRate,
+    duracion, formato: m.formato, bits: m.bits, hz: m.sampleRate,
     cover: m.cover, agregado: Date.now(),
   };
 }
@@ -118,7 +141,7 @@ async function sincronizar() {
     for (const [i, d] of nuevas.entries()) {
       aviso(`Buscando música ${i + 1} de ${nuevas.length}…`, 0);
       try {
-        const pista = await crearPista(archivoRemoto(`media/${d.id}`, d.size), clave(d), d.name);
+        const pista = await crearPista(archivoRemoto(`media/${d.id}`, d.size), clave(d), d.name, (d.duration || 0) / 1000);
         pista.mediaId = d.id;
         await transaccion('readwrite', (ps) => ps.put(pista));
         pistas.push(pista);
@@ -131,9 +154,14 @@ async function sincronizar() {
 }
 
 async function obtenerAudio(p) {
-  if (p.mediaId == null) return transaccion('readonly', (_, au) => au.get(p.id));
-  const r = await fetch(`media/${p.mediaId}`);
-  return r.ok ? r.blob() : null;
+  let blob;
+  if (p.mediaId == null) blob = await transaccion('readonly', (_, au) => au.get(p.id));
+  else {
+    const r = await fetch(`media/${p.mediaId}`);
+    blob = r.ok ? await r.blob() : null;
+  }
+  // El tipo debe coincidir con el formato real para que se reproduzca
+  return blob && new Blob([blob], { type: p.formato === 'MP3' ? 'audio/mpeg' : 'audio/flac' });
 }
 
 /* ---------- Notificación de Android ---------- */
@@ -167,8 +195,8 @@ function control(orden, valor) {
 }
 
 async function importar(archivos) {
-  const flacs = [...archivos].filter((f) => /\.flac$/i.test(f.name));
-  if (!flacs.length) return aviso('No se encontraron archivos .flac');
+  const flacs = [...archivos].filter((f) => ES_AUDIO.test(f.name));
+  if (!flacs.length) return aviso('No se encontraron archivos FLAC o MP3');
   navigator.storage?.persist?.();
   let nuevas = 0, errores = 0, sinEspacio = false;
   for (const [i, f] of flacs.entries()) {
@@ -224,7 +252,7 @@ function fila(p, lista, i, { numero = false, borrable = true } = {}) {
       crear('small', { textContent: p.artista })),
     crear('small', { textContent: tiempo(p.duracion) }));
   const f = crear('div', { className: 'fila' }, tocar,
-    borrable && crear('button', { className: 'borrar', textContent: '✕', ariaLabel: `Quitar ${p.titulo}`, onclick: () => borrar(p) }));
+    borrable && crear('button', { className: 'borrar', ariaLabel: `Quitar ${p.titulo}`, onclick: () => borrar(p) }, icono('quitar')));
   f.dataset.id = p.id;
   f.classList.toggle('activa', cola[indice]?.id === p.id);
   return f;
@@ -262,9 +290,9 @@ function pintar() {
 
   if (!pistas.length) {
     c.append(crear('div', { className: 'vacio vidrio' },
-      crear('h2', { textContent: 'Tu música, sin pérdida' }),
-      crear('p', { textContent: 'Añade tus archivos FLAC o arrástralos aquí. Se guardan solo en este dispositivo.' }),
-      crear('button', { className: 'vidrio pastilla', textContent: 'Elegir archivos', onclick: () => $('inArchivos').click() })));
+      crear('h2', { textContent: 'Tu música, contigo' }),
+      crear('p', { textContent: 'Añade tus archivos FLAC o MP3. Se guardan solo en este dispositivo.' }),
+      crear('button', { className: 'pastilla primario', textContent: 'Elegir archivos', onclick: () => $('inArchivos').click() })));
     return;
   }
 
@@ -293,12 +321,12 @@ function pintar() {
         crear('p', { textContent: esAlbum ? ps[0].artistaAlbum : 'Artista' }),
         crear('small', { textContent: `${ps.length} canciones · ${Math.round(ps.reduce((s, p) => s + p.duracion, 0) / 60)} min` }),
         crear('div', { className: 'acciones' },
-          crear('button', { className: 'vidrio pastilla', textContent: '▶ Reproducir', onclick: () => reproducirLista(ps, 0) }),
-          crear('button', { className: 'vidrio pastilla', textContent: 'Aleatorio', onclick: () => {
+          crear('button', { className: 'pastilla primario', onclick: () => reproducirLista(ps, 0) }, icono('play'), 'Reproducir'),
+          crear('button', { className: 'vidrio pastilla', onclick: () => {
             aleatorio = true;
             $('aleatorio').setAttribute('aria-pressed', 'true');
             reproducirLista(ps, Math.floor(Math.random() * ps.length));
-          } })))),
+          } }, icono('azar'), 'Aleatorio')))),
       lista(ps, { numero: esAlbum }));
   } else if (vista.nombre === 'buscar') {
     pintarBusqueda();
@@ -363,7 +391,7 @@ async function cargarLetra(p, blob, miTurno) {
   pintarLetra('', 'Buscando letra…');
   let propia = '';
   try {
-    const t = (await leerFlac(blob)).tags;
+    const t = (await leerAudio(blob)).tags;
     propia = t.SYNCEDLYRICS || t.LYRICS || t.UNSYNCEDLYRICS || '';
   } catch (e) { console.warn(e); }
   let texto = leerLRC(propia).length ? propia : '';
@@ -402,7 +430,9 @@ function pintarLetra(texto, mensaje) {
 function mostrarLetra() {
   $('reproductor').classList.toggle('con-letra', verLetra && hayLetra);
   $('btnLetra').setAttribute('aria-pressed', verLetra);
-  $('btnLetra').textContent = !verLetra ? 'Letra: no' : hayLetra ? 'Letra: sí' : $('letra').textContent;
+  const estado = $('letra').textContent;
+  $('btnLetra').querySelector('span').textContent = !verLetra || hayLetra ? 'Letra'
+    : estado.startsWith('Buscando') ? 'Buscando…' : estado.startsWith('No se pudo') ? 'Sin conexión' : 'Sin letra';
 }
 function seguirLetra() {
   if (!lineas.length) return;
@@ -443,7 +473,7 @@ async function cargar() {
   if (miTurno !== turno) return; // el usuario ya cambió de canción
   if (!blob) return aviso('No se encontró el archivo. Vuelve a importarlo.');
   if (urlAudio) URL.revokeObjectURL(urlAudio);
-  urlAudio = URL.createObjectURL(blob.type ? blob : new Blob([blob], { type: 'audio/flac' }));
+  urlAudio = URL.createObjectURL(blob);
   audio.src = urlAudio;
   cargarLetra(p, blob, miTurno);
 
@@ -454,7 +484,7 @@ async function cargar() {
   $('miniTitulo').textContent = $('repTitulo').textContent = p.titulo;
   $('miniArtista').textContent = p.artista;
   $('repArtista').textContent = `${p.artista} — ${p.album}`;
-  $('repCalidad').textContent = `FLAC · ${p.bits} bits · ${p.hz / 1000} kHz`;
+  $('repCalidad').textContent = p.formato === 'MP3' ? 'MP3' : `FLAC · ${p.bits} bits · ${p.hz / 1000} kHz`;
   $('tTotal').textContent = tiempo(p.duracion);
   document.querySelectorAll('.fila').forEach((f) => f.classList.toggle('activa', f.dataset.id === p.id));
   pintarCola();
@@ -568,12 +598,14 @@ audio.onplay = audio.onpause = () => {
   avisarEstado();
 };
 audio.onseeked = avisarEstado;
+audio.onloadedmetadata = () => {
+  if (Number.isFinite(audio.duration)) $('tTotal').textContent = tiempo(audio.duration);
+};
 
 /* ---------- Carátulas animadas ---------- */
 function animar(si) {
   document.body.classList.toggle('animadas', si);
   $('animar').setAttribute('aria-pressed', si);
-  $('animar').textContent = `Carátula animada: ${si ? 'sí' : 'no'}`;
   try { localStorage.setItem('animadas', si ? '1' : '0'); } catch {}
 }
 $('animar').onclick = () => animar(!document.body.classList.contains('animadas'));
