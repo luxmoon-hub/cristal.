@@ -1,0 +1,396 @@
+const $ = (id) => document.getElementById(id);
+const audio = $('audio');
+let pistas = [];            // biblioteca (sin el audio, que vive en IndexedDB)
+let cola = [], indice = -1; // cola de reproducción
+let colaOriginal = [];
+let aleatorio = false, repetir = 'no'; // 'no' | 'todo' | 'uno'
+let vista = { nombre: 'inicio' };
+let urlAudio = null, turno = 0;
+const portadas = new Map();
+
+/* ---------- Base de datos local ---------- */
+let db;
+function abrirDB() {
+  return new Promise((ok, mal) => {
+    const r = indexedDB.open('cristal', 1);
+    r.onupgradeneeded = () => {
+      r.result.createObjectStore('pistas', { keyPath: 'id' });
+      r.result.createObjectStore('audio');
+    };
+    r.onsuccess = () => ok(r.result);
+    r.onerror = () => mal(r.error);
+  });
+}
+function transaccion(modo, fn) {
+  return new Promise((ok, mal) => {
+    const t = db.transaction(['pistas', 'audio'], modo);
+    const r = fn(t.objectStore('pistas'), t.objectStore('audio'));
+    t.oncomplete = () => ok(r && r.result);
+    t.onerror = t.onabort = () => mal(t.error);
+  });
+}
+
+/* ---------- Utilidades ---------- */
+function crear(tag, props = {}, ...hijos) {
+  const e = Object.assign(document.createElement(tag), props);
+  e.append(...hijos.filter(Boolean));
+  return e;
+}
+const tiempo = (s) => {
+  s = Math.floor(s || 0);
+  return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
+};
+const SIN_PORTADA = 'data:image/svg+xml,' + encodeURIComponent(
+  '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><defs><linearGradient id="g" x2="1" y2="1"><stop stop-color="#7b4ae2"/><stop offset="1" stop-color="#ff5c7a"/></linearGradient></defs><rect width="100" height="100" fill="url(#g)"/><path d="M42 32l26-5v35a8 7 0 1 1-4-6V37l-18 3.500V68a8 7 0 1 1-4-6z" fill="#fff" opacity=".85"/></svg>');
+function portada(p) {
+  if (!p || !p.cover) return SIN_PORTADA;
+  if (!portadas.has(p.id)) portadas.set(p.id, URL.createObjectURL(p.cover));
+  return portadas.get(p.id);
+}
+let temporizador;
+function aviso(msg, ms = 4000) {
+  $('aviso').textContent = msg;
+  $('aviso').hidden = false;
+  clearTimeout(temporizador);
+  if (ms) temporizador = setTimeout(() => ($('aviso').hidden = true), ms);
+}
+const ordenDisco = (a, b) => a.disco - b.disco || a.numero - b.numero || a.titulo.localeCompare(b.titulo);
+function agrupar(lista, clave) {
+  const m = new Map();
+  for (const p of lista) {
+    const k = clave(p);
+    if (!m.has(k)) m.set(k, []);
+    m.get(k).push(p);
+  }
+  return m;
+}
+const claveAlbum = (p) => JSON.stringify([p.album, p.artistaAlbum]);
+
+/* ---------- Importar ---------- */
+async function importar(archivos) {
+  const flacs = [...archivos].filter((f) => /\.flac$/i.test(f.name));
+  if (!flacs.length) return aviso('No se encontraron archivos .flac');
+  navigator.storage?.persist?.();
+  let nuevas = 0, errores = 0, sinEspacio = false;
+  for (const [i, f] of flacs.entries()) {
+    aviso(`Importando ${i + 1} de ${flacs.length}…`, 0);
+    const id = `${f.name}|${f.size}`;
+    if (pistas.some((p) => p.id === id)) continue;
+    try {
+      const m = await leerFlac(f);
+      const t = m.tags;
+      const artista = t.ARTIST || 'Artista desconocido';
+      const pista = {
+        id,
+        titulo: t.TITLE || f.name.replace(/\.flac$/i, ''),
+        artista,
+        artistaAlbum: t.ALBUMARTIST || t['ALBUM ARTIST'] || artista,
+        album: t.ALBUM || 'Álbum desconocido',
+        numero: parseInt(t.TRACKNUMBER) || 0,
+        disco: parseInt(t.DISCNUMBER) || 1,
+        duracion: m.duration, bits: m.bits, hz: m.sampleRate,
+        cover: m.cover, agregado: Date.now(),
+      };
+      await transaccion('readwrite', (ps, au) => { ps.put(pista); au.put(f, id); });
+      pistas.push(pista);
+      nuevas++;
+    } catch (e) {
+      console.warn(f.name, e);
+      if (e?.name === 'QuotaExceededError') { sinEspacio = true; break; }
+      errores++;
+    }
+  }
+  pintar();
+  aviso(sinEspacio ? `Sin espacio: se guardaron ${nuevas} canciones`
+    : `${nuevas} canciones añadidas${errores ? `, ${errores} con error` : ''}`, 5000);
+}
+
+async function borrar(p) {
+  if (!confirm(`¿Quitar "${p.titulo}" de la biblioteca?`)) return;
+  await transaccion('readwrite', (ps, au) => { ps.delete(p.id); au.delete(p.id); });
+  const actual = cola[indice];
+  pistas = pistas.filter((x) => x.id !== p.id);
+  cola = cola.filter((x) => x.id !== p.id);
+  colaOriginal = colaOriginal.filter((x) => x.id !== p.id);
+  if (actual?.id === p.id) {
+    turno++;
+    audio.pause();
+    audio.removeAttribute('src');
+    indice = -1;
+    $('mini').hidden = true;
+    abrirReproductor(false);
+  } else indice = cola.indexOf(actual);
+  pintar();
+  pintarCola();
+}
+
+/* ---------- Vistas ---------- */
+function fila(p, lista, i, { numero = false, borrable = true } = {}) {
+  const tocar = crear('button', { className: 'tocar', onclick: () => reproducirLista(lista, i) },
+    numero ? crear('span', { className: 'num', textContent: p.numero || i + 1 })
+      : crear('img', { src: portada(p), alt: '', loading: 'lazy' }),
+    crear('span', { className: 'texto' },
+      crear('b', { textContent: p.titulo }),
+      crear('small', { textContent: p.artista })),
+    crear('small', { textContent: tiempo(p.duracion) }));
+  const f = crear('div', { className: 'fila' }, tocar,
+    borrable && crear('button', { className: 'borrar', textContent: '✕', ariaLabel: `Quitar ${p.titulo}`, onclick: () => borrar(p) }));
+  f.dataset.id = p.id;
+  f.classList.toggle('activa', cola[indice]?.id === p.id);
+  return f;
+}
+const lista = (items, opciones) => crear('div', {}, ...items.map((p, i) => fila(p, items, i, opciones)));
+
+function tarjeta(titulo, sub, img, onclick, redonda) {
+  return crear('button', { className: 'tarjeta' + (redonda ? ' redonda' : ''), onclick },
+    crear('img', { src: img, alt: '', loading: 'lazy' }),
+    crear('b', { textContent: titulo }),
+    crear('small', { textContent: sub }));
+}
+function rejillaAlbumes(items) {
+  return crear('div', { className: 'rejilla' }, ...[...agrupar(items, claveAlbum)].map(([k, ps]) =>
+    tarjeta(ps[0].album, ps[0].artistaAlbum, portada(ps.find((p) => p.cover)), () => ir('album', k))));
+}
+const porTitulo = () => [...pistas].sort((a, b) => a.titulo.localeCompare(b.titulo));
+const porAlbum = () => [...pistas].sort((a, b) => a.album.localeCompare(b.album) || ordenDisco(a, b));
+
+function ir(nombre, clave) {
+  vista = { nombre, clave };
+  pintar();
+  scrollTo(0, 0);
+}
+
+function pintar() {
+  const c = $('contenido');
+  const titulos = { inicio: 'Inicio', albumes: 'Álbumes', artistas: 'Artistas', canciones: 'Canciones', buscar: 'Buscar' };
+  const seccion = { album: 'albumes', artista: 'artistas' }[vista.nombre] || vista.nombre;
+  document.querySelectorAll('#nav button').forEach((b) =>
+    b.dataset.vista === seccion ? b.setAttribute('aria-current', 'page') : b.removeAttribute('aria-current'));
+  $('titulo').textContent = titulos[seccion];
+  $('busqueda').hidden = vista.nombre !== 'buscar';
+  c.replaceChildren();
+
+  if (!pistas.length) {
+    c.append(crear('div', { className: 'vacio vidrio' },
+      crear('h2', { textContent: 'Tu música, sin pérdida' }),
+      crear('p', { textContent: 'Añade tus archivos FLAC o arrástralos aquí. Se guardan solo en este dispositivo.' }),
+      crear('button', { className: 'vidrio pastilla', textContent: 'Elegir archivos', onclick: () => $('inArchivos').click() })));
+    return;
+  }
+
+  if (vista.nombre === 'inicio') {
+    const recientes = [...pistas].sort((a, b) => b.agregado - a.agregado);
+    c.append(crear('h2', { className: 'seccion', textContent: 'Añadido recientemente' }),
+      rejillaAlbumes(recientes.slice(0, 60)));
+  } else if (vista.nombre === 'albumes') {
+    c.append(rejillaAlbumes(porAlbum()));
+  } else if (vista.nombre === 'artistas') {
+    const grupos = [...agrupar(porAlbum(), (p) => p.artistaAlbum)].sort((a, b) => a[0].localeCompare(b[0]));
+    c.append(crear('div', { className: 'rejilla' }, ...grupos.map(([nombre, ps]) =>
+      tarjeta(nombre, `${ps.length} canciones`, portada(ps.find((p) => p.cover)), () => ir('artista', nombre), true))));
+  } else if (vista.nombre === 'canciones') {
+    c.append(lista(porTitulo()));
+  } else if (vista.nombre === 'album' || vista.nombre === 'artista') {
+    const ps = pistas.filter((p) => vista.nombre === 'album'
+      ? claveAlbum(p) === vista.clave : p.artistaAlbum === vista.clave).sort((a, b) =>
+      a.album.localeCompare(b.album) || ordenDisco(a, b));
+    if (!ps.length) return ir(seccion);
+    const esAlbum = vista.nombre === 'album';
+    $('titulo').textContent = esAlbum ? ps[0].album : vista.clave;
+    c.append(crear('div', { className: 'cabecera' },
+      crear('img', { src: portada(ps.find((p) => p.cover)), alt: '' }),
+      crear('div', {},
+        crear('p', { textContent: esAlbum ? ps[0].artistaAlbum : 'Artista' }),
+        crear('small', { textContent: `${ps.length} canciones · ${Math.round(ps.reduce((s, p) => s + p.duracion, 0) / 60)} min` }),
+        crear('div', { className: 'acciones' },
+          crear('button', { className: 'vidrio pastilla', textContent: '▶ Reproducir', onclick: () => reproducirLista(ps, 0) }),
+          crear('button', { className: 'vidrio pastilla', textContent: 'Aleatorio', onclick: () => {
+            aleatorio = true;
+            $('aleatorio').setAttribute('aria-pressed', 'true');
+            reproducirLista(ps, Math.floor(Math.random() * ps.length));
+          } })))),
+      lista(ps, { numero: esAlbum }));
+  } else if (vista.nombre === 'buscar') {
+    pintarBusqueda();
+  }
+}
+
+const normal = (s) => s.normalize('NFD').replace(/\p{Diacritic}/gu, '').toLowerCase();
+function pintarBusqueda() {
+  const q = normal($('busqueda').value.trim());
+  const c = $('contenido');
+  c.replaceChildren();
+  if (!q) return;
+  const r = porTitulo().filter((p) => normal(`${p.titulo} ${p.artista} ${p.album}`).includes(q));
+  c.append(r.length ? lista(r) : crear('p', { textContent: 'Sin resultados' }));
+}
+
+/* ---------- Reproducción ---------- */
+function mezclar(a) {
+  for (let i = a.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [a[i], a[j]] = [a[j], a[i]];
+  }
+  return a;
+}
+function reproducirLista(items, i) {
+  colaOriginal = [...items];
+  const elegida = items[i];
+  cola = aleatorio ? [elegida, ...mezclar(items.filter((p) => p !== elegida))] : [...items];
+  indice = cola.indexOf(elegida);
+  cargar();
+}
+
+async function cargar() {
+  const p = cola[indice];
+  if (!p) return;
+  const miTurno = ++turno;
+  audio.pause();
+  const blob = await transaccion('readonly', (_, au) => au.get(p.id));
+  if (miTurno !== turno) return; // el usuario ya cambió de canción
+  if (!blob) return aviso('No se encontró el archivo. Vuelve a importarlo.');
+  if (urlAudio) URL.revokeObjectURL(urlAudio);
+  urlAudio = URL.createObjectURL(blob.type ? blob : new Blob([blob], { type: 'audio/flac' }));
+  audio.src = urlAudio;
+
+  const img = portada(p);
+  $('mini').hidden = false;
+  $('miniPortada').src = $('repPortada').src = img;
+  $('repFondo').style.backgroundImage = `url("${img}")`;
+  $('miniTitulo').textContent = $('repTitulo').textContent = p.titulo;
+  $('miniArtista').textContent = p.artista;
+  $('repArtista').textContent = `${p.artista} — ${p.album}`;
+  $('repCalidad').textContent = `FLAC · ${p.bits} bits · ${p.hz / 1000} kHz`;
+  $('tTotal').textContent = tiempo(p.duracion);
+  document.querySelectorAll('.fila').forEach((f) => f.classList.toggle('activa', f.dataset.id === p.id));
+  pintarCola();
+
+  if ('mediaSession' in navigator) {
+    navigator.mediaSession.metadata = new MediaMetadata({
+      title: p.titulo, artist: p.artista, album: p.album,
+      artwork: p.cover ? [{ src: img, type: p.cover.type }] : [],
+    });
+  }
+  audio.play().catch((e) => {
+    if (e.name === 'NotAllowedError') aviso('Toca reproducir para empezar');
+  });
+}
+
+function pintarCola() {
+  const sig = cola.slice(indice + 1, indice + 31);
+  $('cola').replaceChildren(...(indice < 0 || !sig.length
+    ? [crear('small', { textContent: 'No hay más canciones en la cola' })]
+    : sig.map((p, i) => {
+      const f = fila(p, sig, i, { borrable: false });
+      f.firstChild.onclick = () => { indice = cola.indexOf(p); cargar(); };
+      return f;
+    })));
+}
+
+function siguiente(automatico) {
+  if (!cola.length) return;
+  if (automatico && repetir === 'uno') { audio.currentTime = 0; return audio.play(); }
+  if (indice + 1 < cola.length) indice++;
+  else if (repetir !== 'no') indice = 0;
+  else return;
+  cargar();
+}
+function anterior() {
+  if (audio.currentTime > 3 || indice === 0) audio.currentTime = 0;
+  else { indice--; cargar(); }
+}
+function alternar() {
+  if (audio.paused) audio.play().catch(() => {}); else audio.pause();
+}
+function abrirReproductor(abrir) {
+  $('reproductor').classList.toggle('abierto', abrir);
+  $('reproductor').inert = !abrir;
+  document.body.style.overflow = abrir ? 'hidden' : '';
+}
+
+/* ---------- Eventos ---------- */
+const acciones = { anterior, alternar, siguiente: () => siguiente(false) };
+document.querySelectorAll('[data-accion]').forEach((b) => (b.onclick = acciones[b.dataset.accion]));
+document.querySelectorAll('#nav button').forEach((b) => (b.onclick = () => {
+  ir(b.dataset.vista);
+  if (b.dataset.vista === 'buscar') $('busqueda').focus();
+}));
+$('btnArchivos').onclick = () => $('inArchivos').click();
+$('btnCarpeta').onclick = () => $('inCarpeta').click();
+if (!('webkitdirectory' in $('inCarpeta')) || /iPhone|iPad|Android/.test(navigator.userAgent)) $('btnCarpeta').hidden = true;
+for (const id of ['inArchivos', 'inCarpeta']) {
+  $(id).onchange = async (e) => { const f = [...e.target.files]; e.target.value = ''; await importar(f); };
+}
+// En iOS el filtro "accept" puede bloquear los .flac en la app Archivos
+if (/iPhone|iPad/.test(navigator.userAgent)) $('inArchivos').removeAttribute('accept');
+addEventListener('dragover', (e) => e.preventDefault());
+addEventListener('drop', (e) => { e.preventDefault(); if (e.dataTransfer.files.length) importar(e.dataTransfer.files); });
+$('busqueda').oninput = pintarBusqueda;
+$('miniInfo').onclick = () => abrirReproductor(true);
+$('cerrar').onclick = () => abrirReproductor(false);
+
+$('aleatorio').onclick = () => {
+  aleatorio = !aleatorio;
+  $('aleatorio').setAttribute('aria-pressed', aleatorio);
+  const actual = cola[indice];
+  if (!actual) return;
+  cola = aleatorio ? [actual, ...mezclar(colaOriginal.filter((p) => p !== actual))] : [...colaOriginal];
+  indice = cola.indexOf(actual);
+  pintarCola();
+};
+$('repetir').onclick = () => {
+  repetir = { no: 'todo', todo: 'uno', uno: 'no' }[repetir];
+  $('repetir').setAttribute('aria-pressed', repetir !== 'no');
+  $('repetir').querySelector('sup').textContent = repetir === 'uno' ? '1' : '';
+};
+
+let arrastrando = false;
+$('progreso').oninput = () => {
+  arrastrando = true;
+  $('tActual').textContent = tiempo(($('progreso').value / 1000) * audio.duration);
+};
+$('progreso').onchange = () => {
+  if (audio.duration) audio.currentTime = ($('progreso').value / 1000) * audio.duration;
+  arrastrando = false;
+};
+$('volumen').oninput = () => (audio.volume = $('volumen').value);
+// iOS controla el volumen solo con los botones físicos
+if (/iPhone|iPad/.test(navigator.userAgent)) document.querySelector('.volumen').hidden = true;
+
+audio.ontimeupdate = () => {
+  const r = audio.duration ? audio.currentTime / audio.duration : 0;
+  $('miniProgreso').style.width = `${r * 100}%`;
+  if (!arrastrando) {
+    $('progreso').value = r * 1000;
+    $('tActual').textContent = tiempo(audio.currentTime);
+  }
+};
+audio.onplay = audio.onpause = () => document.querySelectorAll('.icono-play')
+  .forEach((u) => u.setAttribute('href', audio.paused ? '#i-play' : '#i-pausa'));
+audio.onended = () => siguiente(true);
+audio.onerror = () => { if (audio.getAttribute('src')) aviso('Este navegador no pudo reproducir el archivo'); };
+
+if ('mediaSession' in navigator) {
+  const ms = navigator.mediaSession;
+  ms.setActionHandler('play', alternar);
+  ms.setActionHandler('pause', alternar);
+  ms.setActionHandler('previoustrack', anterior);
+  ms.setActionHandler('nexttrack', () => siguiente(false));
+  ms.setActionHandler('seekto', (d) => (audio.currentTime = d.seekTime));
+}
+addEventListener('keydown', (e) => {
+  if (e.key === 'Escape') abrirReproductor(false);
+  if (e.code === 'Space' && !e.target.closest('input, button') && cola.length) { e.preventDefault(); alternar(); }
+});
+
+(async () => {
+  try {
+    db = await abrirDB();
+    pistas = await transaccion('readonly', (ps) => ps.getAll());
+  } catch (e) {
+    console.error(e);
+    aviso('No se pudo abrir el almacenamiento. Sal del modo privado.', 0);
+  }
+  pintar();
+  pintarCola();
+})();
