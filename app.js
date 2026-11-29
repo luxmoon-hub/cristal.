@@ -329,6 +329,7 @@ function reproducirLista(items, i) {
   cola = aleatorio ? [elegida, ...mezclar(items.filter((p) => p !== elegida))] : [...items];
   indice = cola.indexOf(elegida);
   cargar();
+  abrirReproductor(true); // la carátula se expande al elegir una canción
 }
 
 async function cargar() {
