@@ -1,1 +1,37 @@
-
+name: Crear APK
+on:
+  push:
+  workflow_dispatch:
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.11.1'
+      - name: Acomodar archivos en carpetas
+        run: |
+          M=app/src/main
+          J=$M/java/app/cristal/player
+          mkdir -p $J $M/assets $M/res/values $M/res/drawable-nodpi
+          cp MainActivity.java $J/
+          cp AndroidManifest.xml $M/
+          cp styles.xml $M/res/values/
+          cp icono.png $M/res/drawable-nodpi/
+          cp index.html styles.css app.js flac.js icon-180.png icon-192.png $M/assets/
+          cp debug.keystore app/
+          # El build.gradle de la app es el que contiene "namespace"
+          cp "$(grep -l namespace ./*.gradle | head -n 1)" app/build.gradle
+          echo "plugins { id 'com.android.application' version '8.7.3' apply false }" > build.gradle
+      - name: Compilar
+        run: gradle assembleDebug --no-daemon
+      - run: cp app/build/outputs/apk/debug/app-debug.apk Cristal.apk
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Cristal-APK
+          path: Cristal.apk
