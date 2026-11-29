@@ -315,6 +315,108 @@ function pintarBusqueda() {
   c.append(r.length ? lista(r) : crear('p', { textContent: 'Sin resultados' }));
 }
 
+/* ---------- Letras sincronizadas ---------- */
+let lineas = [], lineaActiva = -1, hayLetra = false, verLetra = true;
+try { verLetra = localStorage.getItem('verLetra') !== '0'; } catch {}
+
+// Convierte texto LRC ("[01:23.45] frase") en líneas con su segundo
+function leerLRC(texto) {
+  const desfase = (parseInt(texto.match(/\[offset:\s*([+-]?\d+)\]/i)?.[1]) || 0) / 1000;
+  const salida = [];
+  for (const linea of texto.split(/\r?\n/)) {
+    const marcas = [...linea.matchAll(/\[(\d{1,3}):(\d{1,2}(?:[.:]\d{1,3})?)\]/g)];
+    if (!marcas.length) continue;
+    const frase = linea.replace(/\[[^\]]*\]|<\d+:[\d.]+>/g, '').trim() || '♪';
+    for (const m of marcas) {
+      salida.push({ t: Math.max(0, m[1] * 60 + Number(m[2].replace(':', '.')) - desfase), frase });
+    }
+  }
+  return salida.sort((a, b) => a.t - b.t);
+}
+
+async function pedirJSON(url) {
+  const r = await fetch(url, {
+    headers: { 'Lrclib-Client': 'Cristal 1.0' },
+    signal: AbortSignal.timeout?.(10000),
+  });
+  if (r.status === 404) return null;
+  if (!r.ok) throw new Error(`LRCLIB ${r.status}`);
+  return r.json();
+}
+async function buscarEnInternet(p) {
+  if (p.artista === 'Artista desconocido') return null;
+  const base = 'https://lrclib.net/api/';
+  const datos = { track_name: p.titulo, artist_name: p.artista };
+  const exacta = new URLSearchParams(datos);
+  if (p.album !== 'Álbum desconocido') exacta.set('album_name', p.album);
+  if (p.duracion >= 1) exacta.set('duration', Math.round(p.duracion));
+  const r = await pedirJSON(`${base}get?${exacta}`);
+  if (r?.syncedLyrics) return r.syncedLyrics;
+  // Sin coincidencia exacta: aceptar solo versiones de duración casi igual
+  const lista = (await pedirJSON(`${base}search?${new URLSearchParams(datos)}`)) || [];
+  const parecidas = lista.filter((x) => Math.abs(x.duration - p.duracion) <= 3);
+  return parecidas.find((x) => x.syncedLyrics)?.syncedLyrics
+    || r?.plainLyrics || parecidas.find((x) => x.plainLyrics)?.plainLyrics || null;
+}
+
+async function cargarLetra(p, blob, miTurno) {
+  pintarLetra('', 'Buscando letra…');
+  let propia = '';
+  try {
+    const t = (await leerFlac(blob)).tags;
+    propia = t.SYNCEDLYRICS || t.LYRICS || t.UNSYNCEDLYRICS || '';
+  } catch (e) { console.warn(e); }
+  let texto = leerLRC(propia).length ? propia : '';
+  if (!texto) { try { texto = localStorage.getItem(`letra|${p.id}`) || ''; } catch {} }
+  let fallo = false;
+  if (!texto) {
+    try {
+      texto = (await buscarEnInternet(p)) || '';
+      if (texto) { try { localStorage.setItem(`letra|${p.id}`, texto); } catch {} }
+    } catch (e) { console.warn(e); fallo = true; }
+  }
+  if (miTurno !== turno) return; // ya suena otra canción
+  pintarLetra(texto || propia, fallo ? 'No se pudo buscar la letra. Revisa tu conexión.' : 'No se encontró la letra');
+}
+
+function pintarLetra(texto, mensaje) {
+  lineas = leerLRC(texto);
+  lineaActiva = -1;
+  hayLetra = !!texto.trim();
+  const caja = $('letra');
+  if (lineas.length) {
+    caja.replaceChildren(...lineas.map((l) => crear('button', {
+      className: 'linea', textContent: l.frase,
+      onclick: () => { audio.currentTime = l.t; audio.play().catch(() => {}); },
+    })));
+  } else if (hayLetra) {
+    caja.replaceChildren(crear('small', { textContent: 'Letra sin tiempos: no avanza sola' }),
+      crear('p', { className: 'plana', textContent: texto }));
+  } else {
+    caja.replaceChildren(crear('p', { className: 'estado', textContent: mensaje }));
+  }
+  caja.scrollTop = 0;
+  mostrarLetra();
+  seguirLetra();
+}
+function mostrarLetra() {
+  $('reproductor').classList.toggle('con-letra', verLetra && hayLetra);
+  $('btnLetra').setAttribute('aria-pressed', verLetra);
+  $('btnLetra').textContent = !verLetra ? 'Letra: no' : hayLetra ? 'Letra: sí' : $('letra').textContent;
+}
+function seguirLetra() {
+  if (!lineas.length) return;
+  let i = -1;
+  while (i + 1 < lineas.length && lineas[i + 1].t <= audio.currentTime + 0.2) i++;
+  if (i === lineaActiva) return;
+  const caja = $('letra');
+  caja.querySelector('.linea.actual')?.classList.remove('actual');
+  lineaActiva = i;
+  const el = caja.querySelectorAll('.linea')[Math.max(i, 0)];
+  if (i >= 0) el.classList.add('actual');
+  caja.scrollTo({ top: el.offsetTop - caja.clientHeight * 0.4, behavior: 'smooth' });
+}
+
 /* ---------- Reproducción ---------- */
 function mezclar(a) {
   for (let i = a.length - 1; i > 0; i--) {
@@ -343,6 +445,7 @@ async function cargar() {
   if (urlAudio) URL.revokeObjectURL(urlAudio);
   urlAudio = URL.createObjectURL(blob.type ? blob : new Blob([blob], { type: 'audio/flac' }));
   audio.src = urlAudio;
+  cargarLetra(p, blob, miTurno);
 
   const img = portada(p);
   $('mini').hidden = false;
@@ -450,6 +553,7 @@ $('volumen').oninput = () => (audio.volume = $('volumen').value);
 if (/iPhone|iPad/.test(navigator.userAgent)) document.querySelector('.volumen').hidden = true;
 
 audio.ontimeupdate = () => {
+  seguirLetra();
   const r = audio.duration ? audio.currentTime / audio.duration : 0;
   $('miniProgreso').style.width = `${r * 100}%`;
   if (!arrastrando) {
@@ -476,6 +580,14 @@ $('animar').onclick = () => animar(!document.body.classList.contains('animadas')
 let preferencia = null;
 try { preferencia = localStorage.getItem('animadas'); } catch {}
 animar(preferencia !== '0');
+
+$('btnLetra').onclick = () => {
+  verLetra = !verLetra;
+  try { localStorage.setItem('verLetra', verLetra ? '1' : '0'); } catch {}
+  mostrarLetra();
+  lineaActiva = -2;
+  seguirLetra();
+};
 
 $('btnBuscar').hidden = !nativo;
 $('btnBuscar').onclick = () => {
