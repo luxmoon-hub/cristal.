@@ -60,6 +60,7 @@ public class MainActivity extends Activity {
     private static final int PERMISOS = 2;
     private static final int GUARDAR = 3;
     private String respaldoPendiente;
+    private byte[] imagenPendiente;
     private static MainActivity actual;
     // Datos de la canción que se muestran en la notificación
     private static String titulo = "", artista = "", album = "";
@@ -157,10 +158,11 @@ public class MainActivity extends Activity {
     protected void onActivityResult(int codigo, int resultado, Intent datos) {
         if (codigo == GUARDAR) {
             if (resultado == RESULT_OK && datos != null && datos.getData() != null
-                    && respaldoPendiente != null) {
+                    && (respaldoPendiente != null || imagenPendiente != null)) {
                 boolean bien = false;
                 try (java.io.OutputStream out = getContentResolver().openOutputStream(datos.getData())) {
-                    out.write(respaldoPendiente.getBytes(java.nio.charset.StandardCharsets.UTF_8));
+                    out.write(imagenPendiente != null ? imagenPendiente
+                            : respaldoPendiente.getBytes(java.nio.charset.StandardCharsets.UTF_8));
                     bien = true;
                 } catch (Exception e) {
                     android.util.Log.w("Cristal", "No se guardó el respaldo", e);
@@ -168,6 +170,7 @@ public class MainActivity extends Activity {
                 js("respaldoGuardado(" + bien + ")");
             }
             respaldoPendiente = null;
+            imagenPendiente = null;
             return;
         }
         if (codigo != ELEGIR || respuesta == null) return;
@@ -264,8 +267,10 @@ public class MainActivity extends Activity {
         @JavascriptInterface
         public String listar() {
             if (!concedido(permisoAudio())) return null;
+            // La carpeta se llama distinto según la versión de Android
+            String carpeta = Build.VERSION.SDK_INT >= 29 ? "relative_path" : "_data";
             String[] columnas = { MediaStore.Audio.Media._ID, MediaStore.Audio.Media.DISPLAY_NAME,
-                    MediaStore.Audio.Media.SIZE, MediaStore.Audio.Media.DURATION };
+                    MediaStore.Audio.Media.SIZE, MediaStore.Audio.Media.DURATION, carpeta };
             String nombre = MediaStore.Audio.Media.DISPLAY_NAME;
             // Sin tonos de llamada, alarmas ni avisos
             String filtro = "(" + nombre + " LIKE ? OR " + nombre + " LIKE ?) AND "
@@ -277,7 +282,11 @@ public class MainActivity extends Activity {
                 if (c == null) return null;
                 JSONArray lista = new JSONArray();
                 while (c.moveToNext()) {
-                    lista.put(new JSONObject().put("id", c.getLong(0))
+                    String ruta = c.getString(4) == null ? "" : c.getString(4);
+                    if (Build.VERSION.SDK_INT < 29 && ruta.lastIndexOf('/') >= 0) {
+                        ruta = ruta.substring(0, ruta.lastIndexOf('/') + 1);
+                    }
+                    lista.put(new JSONObject().put("id", c.getLong(0)).put("folder", ruta)
                             .put("name", c.getString(1)).put("size", c.getLong(2))
                             .put("duration", c.getLong(3)));
                 }
@@ -326,9 +335,27 @@ public class MainActivity extends Activity {
         public void guardarArchivo(String nombre, String contenido) {
             runOnUiThread(() -> {
                 respaldoPendiente = contenido;
+                imagenPendiente = null;
                 Intent i = new Intent(Intent.ACTION_CREATE_DOCUMENT)
                         .addCategory(Intent.CATEGORY_OPENABLE)
                         .setType("application/json")
+                        .putExtra(Intent.EXTRA_TITLE, nombre);
+                try {
+                    startActivityForResult(i, GUARDAR);
+                } catch (Exception e) {
+                    js("respaldoGuardado(false)");
+                }
+            });
+        }
+
+        // Guarda una postal (imagen PNG) donde el usuario elija
+        @JavascriptInterface
+        public void guardarImagen(String nombre, String base64) {
+            runOnUiThread(() -> {
+                imagenPendiente = Base64.decode(base64, Base64.DEFAULT);
+                Intent i = new Intent(Intent.ACTION_CREATE_DOCUMENT)
+                        .addCategory(Intent.CATEGORY_OPENABLE)
+                        .setType("image/png")
                         .putExtra(Intent.EXTRA_TITLE, nombre);
                 try {
                     startActivityForResult(i, GUARDAR);

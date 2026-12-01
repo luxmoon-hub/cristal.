@@ -82,6 +82,10 @@
         <button id="btnDesfase" class="opcion"><svg><use href="#i-reloj"/></svg><span>Ajustar letra</span></button>
         <button id="btnRecuerdo" class="opcion"><svg><use href="#i-capsula"/></svg><span>Recuerdo</span></button>
         <button id="btnSueno" class="opcion"><svg><use href="#i-luna"/></svg><span>Dormir</span></button>
+        <button id="btnKaraoke" class="opcion" aria-pressed="false"><svg><use href="#i-nota"/></svg><span>Karaoke</span></button>
+        <button id="btnFragmento" class="opcion" aria-pressed="false"><svg><use href="#i-repetir"/></svg><span>Repetir parte</span></button>
+        <button id="btnCompartir" class="opcion"><svg><use href="#i-destello"/></svg><span>Postal</span></button>
+        <button id="btnCoche" class="opcion"><svg><use href="#i-sig"/></svg><span>Modo coche</span></button>
         <button id="btnEQ" class="opcion"><svg><use href="#i-ajustes"/></svg><span>Sonido</span></button>
       </div>
       <h3>A continuación</h3>
@@ -92,7 +96,9 @@
   <div id="hoja" hidden><div id="hojaPanel" class="vidrio" role="dialog" aria-modal="true"></div></div>
   <input id="inRespaldo" type="file" accept=".json,application/json" hidden>
   <input id="inFoto" type="file" accept="image/*" hidden>
+  <section id="mundoJardin" aria-label="Tu jardín" hidden></section>
   <button id="companero" class="companero" aria-label="Tu compañero"></button>
+  <section id="capa" hidden></section>
   <div id="aviso" class="vidrio" role="status" hidden></div>
 
   <input id="inArchivos" type="file" accept=".flac,.mp3,audio/flac,audio/x-flac,audio/mpeg" multiple hidden>
