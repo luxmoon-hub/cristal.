@@ -428,3 +428,52 @@ html { scroll-behavior: smooth; }
 .floreciendo > :nth-child(4) { animation-delay: .24s; }
 .floreciendo > :nth-child(n+5) { animation-delay: .32s; }
 @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } #bienvenida > *, .floreciendo > * { animation: none; } }
+
+/* ---------- Jardín vivo ---------- */
+.entrada-jardin { display: flex; align-items: center; gap: 14px; width: 100%; text-align: left; padding: 18px 20px; border-radius: 28px; margin-top: 16px; }
+.entrada-jardin svg { width: 34px; height: 34px; color: var(--acento); }
+.entrada-jardin b { display: block; font: 400 22px 'Cristal Script', serif; }
+.pradera { position: relative; overflow: hidden; min-height: 55vh; border-radius: 32px; border: 1px solid #ffffff88; box-shadow: 0 16px 40px #0004; display: flex; flex-direction: column; justify-content: flex-end; padding-top: 120px; }
+.pradera.amanecer { background: linear-gradient(#f7b7c4, #ffe3c2 45%, #8fbf7f 46%, #3f7350); }
+.pradera.dia { background: linear-gradient(#8fd0ea, #e4f6ea 45%, #96c873 46%, #477a45); }
+.pradera.atardecer { background: linear-gradient(#7b6fae, #f6a27c 45%, #8a9a5b 46%, #37573b); }
+.pradera.noche { background: linear-gradient(#0f1c3a, #2b4a62 45%, #2d5a43 46%, #10281e); }
+.astro { position: absolute; top: 28px; right: 32px; width: 54px; height: 54px; border-radius: 50%; background: #fff4c2; box-shadow: 0 0 40px 14px #fff0b088; }
+.noche .astro { background: #eef3ff; box-shadow: 0 0 30px 8px #c8d8ff55; }
+.luciernaga { position: absolute; width: 5px; height: 5px; border-radius: 50%; background: #fff8b0; box-shadow: 0 0 10px 3px #fff3a099; animation: vuela 6s ease-in-out infinite alternate; display: none; }
+.noche .luciernaga, .atardecer .luciernaga { display: block; }
+@keyframes vuela { 50% { opacity: .2; } to { transform: translate(18px, -22px); } }
+.bancal { position: relative; display: grid; grid-template-columns: repeat(auto-fill, minmax(78px, 1fr)); gap: 6px 2px; align-items: end; padding: 0 8px 14px; }
+.flor { --tono: 345; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; min-width: 0; color: #fff; }
+.flor:nth-child(even) { transform: translateY(10px); }
+.flor svg { width: 100%; max-width: 92px; height: auto; aspect-ratio: 80 / 112; fill: none; overflow: visible; transform-origin: bottom center; animation: mece 5s ease-in-out var(--retraso) infinite alternate; }
+.flor.e-brote svg { max-width: 54px; }
+.flor.e-flor svg { max-width: 74px; }
+.flor small { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 10px; color: #fff; text-shadow: 0 1px 4px #000a; }
+.petalo { fill: hsl(var(--tono) 78% 70%); }
+.petalo.claro { fill: hsl(var(--tono) 85% 82%); }
+.centro { fill: #ffd66b; }
+.tallo { stroke: #cfeaa8; stroke-width: 3.500; fill: none; stroke-linecap: round; }
+.hoja-verde { fill: #b4dc8c; }
+.halo { fill: #fff3a055; stroke: #fff3a0; stroke-dasharray: 3 7; }
+.mariposa { fill: #fff; stroke: #c06fa8; stroke-width: 1.5; }
+.flor.activa svg { filter: drop-shadow(0 0 10px #fff6b0); animation-duration: 1.2s; }
+.flor.activa small { font-weight: 700; }
+@keyframes mece { from { transform: rotate(-3.5deg); } to { transform: rotate(3.5deg); } }
+.sin-flores { color: #fff; text-align: center; padding: 0 32px 60px; text-shadow: 0 1px 6px #000a; }
+
+/* ---------- Cápsula de recuerdos ---------- */
+textarea.campo { resize: vertical; }
+.recuerdo { padding: 20px; border-radius: 26px; margin-bottom: 14px; }
+.recuerdo > p { font: 400 20px/1.45 'Cristal Script', serif; overflow-wrap: anywhere; white-space: pre-wrap; margin-bottom: 6px; }
+.recuerdo-pie { display: flex; align-items: center; gap: 8px; margin-top: 12px; }
+.recuerdo-cancion { flex: 1; min-width: 0; display: flex; align-items: center; gap: 10px; text-align: left; }
+.recuerdo-cancion img { width: 44px; height: 44px; border-radius: 12px; }
+.recuerdo-cancion span { min-width: 0; }
+.recuerdo-cancion b, .recuerdo-cancion small { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#postal { position: relative; z-index: 2; margin-bottom: 14px; padding: 14px 18px; border-radius: 6px 22px; text-align: left; background: #fffaf0f2; color: #35493b; box-shadow: 0 10px 28px #0006; transform: rotate(-1deg); animation: brota .9s both; max-height: 150px; overflow-y: auto; }
+#postal small { color: #8a6a72; }
+.con-letra .rep-panel > #postal { margin-top: 8px; }
+#postal p { font: 400 18px/1.4 'Cristal Script', serif; overflow-wrap: anywhere; white-space: pre-wrap; }
+@media (orientation: portrait) { #postal { margin-top: -84px; } #postal:not([hidden]) + .rep-texto { margin-top: 0; } }
+@media (prefers-reduced-motion: reduce) { .flor svg, .luciernaga, #postal { animation: none; } }

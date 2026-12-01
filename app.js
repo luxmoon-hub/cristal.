@@ -355,6 +355,7 @@ function menuCancion(p, enCola) {
     enCola && item('Quitar de la cola', hacer(() => quitarDeCola(p))),
     item(favoritas.has(p.id) ? 'Quitar de Favoritas' : 'Añadir a Favoritas', hacer(() => alternarFavorita(p))),
     item('Añadir a una lista', () => elegirLista(p)),
+    item('Guardar un recuerdo', () => escribirRecuerdo(p)),
     l && item('Subir en la lista', hacer(() => mover(l, p, -1))),
     l && item('Bajar en la lista', hacer(() => mover(l, p, 1))),
     l && item('Quitar de esta lista', hacer(() => { l.ids = l.ids.filter((id) => id !== p.id); guardarListas(); pintar(); })),
@@ -476,6 +477,8 @@ function menuAjustes() {
     })),
     item('Ecualizador', menuEQ),
     item('Temporizador para dormir', menuSueno),
+    item('Guardar respaldo', hacer(guardarRespaldo)),
+    item('Restaurar respaldo', hacer(() => $('inRespaldo').click())),
     nativo && item('Buscar música en el teléfono', hacer(() => $('btnBuscar').onclick())));
 }
 
@@ -517,6 +520,7 @@ function contar() {
   conteo[p.id] = (conteo[p.id] || 0) + 1;
   guardar('historial', historial);
   guardar('conteo', conteo);
+  if (vista.nombre === 'jardin') pintar(); // la flor crece al momento
 }
 
 /* ---------- Vistas nuevas ---------- */
@@ -544,6 +548,8 @@ function vistaListas(c) {
   c.append(crear('div', { className: 'mosaicos' },
     ...Object.entries(COLECCIONES).map(([k, [nombre, fn]]) =>
       mosaico(nombre, `${fn().length} canciones`, k === 'favoritas' ? 'corazon' : k === 'top' ? 'destello' : 'reloj', () => ir('coleccion', k)))),
+    crear('div', { className: 'mosaicos' },
+      mosaico('Cápsula de recuerdos', `${Object.values(notas).flat().length} guardados`, 'capsula', () => ir('recuerdos'))),
     crear('h2', { className: 'seccion', textContent: 'Mis listas' }),
     crear('button', { className: 'pastilla primario', onclick: () => nuevaLista() }, icono('mas'), 'Nueva lista'),
     crear('div', { className: 'mosaicos' }, ...listas.map((l) =>
@@ -597,6 +603,8 @@ function iniciarExtras() {
   $('btnEQ').onclick = menuEQ;
   $('btnDesfase').onclick = menuLetra;
   $('btnMas').onclick = () => cola[indice] && menuCancion(cola[indice]);
+  $('btnRecuerdo').onclick = () => cola[indice] && escribirRecuerdo(cola[indice]);
+  $('inRespaldo').onchange = (e) => { const f = e.target.files[0]; e.target.value = ''; if (f) abrirRespaldo(f); };
   $('hoja').onclick = (e) => { if (e.target === $('hoja')) cerrarHoja(); };
   $('inFoto').onchange = (e) => { const f = e.target.files[0]; e.target.value = ''; if (f) usarFoto(f); };
   audio.addEventListener('pause', guardarSesion);
@@ -727,6 +735,11 @@ function vistaInicio(c) {
     crear('p', { textContent: frase }),
     crear('button', { className: 'pastilla primario', onclick: () => tocarAleatorio(porTitulo()) }, icono('azar'), 'Mezclar todo')));
 
+  const vivas = plantadas().length;
+  c.append(crear('button', { className: 'entrada-jardin vidrio', onclick: () => ir('jardin') }, icono('brote'),
+    crear('span', {}, crear('b', { textContent: 'Tu jardín vivo' }),
+      crear('small', { textContent: vivas ? `${vivas} canciones han brotado` : 'Planta tu primera canción' }))));
+
   c.append(crear('div', { className: 'rincones' },
     ...[['favoritas', 'Favoritas', 'corazon'], ['recientes', 'Escuchadas', 'reloj'], ['top', 'Más oídas', 'destello']]
       .map(([k, n, i]) => crear('button', { className: 'rincon vidrio', onclick: () => ir('coleccion', k) }, icono(i), n))));
@@ -745,6 +758,273 @@ function vistaInicio(c) {
     c.append(crear('h2', { className: 'seccion', textContent: 'Tus listas' }),
       crear('div', { className: 'mosaicos' }, ...listas.map((l) =>
         mosaico(l.nombre, `${porIds(l.ids).length} canciones`, 'nota', () => ir('lista', l.id)))));
+  }
+}
+
+/* ---------- Cápsula de recuerdos ---------- */
+let notas = leer('notas', {}); // { idCancion: [{ texto, fecha }] }
+const fechaLarga = (f) => new Date(f).toLocaleDateString('es-MX', { day: 'numeric', month: 'long', year: 'numeric' });
+
+function escribirRecuerdo(p) {
+  const campo = crear('textarea', { className: 'campo', rows: 4, maxLength: 280,
+    placeholder: '¿Qué te recuerda esta canción?' });
+  campo.setAttribute('aria-label', 'Recuerdo');
+  hoja(`Recuerdo de "${p.titulo}"`, campo,
+    item('Guardar en la cápsula', () => {
+      const texto = campo.value.trim();
+      if (!texto) return;
+      (notas[p.id] ||= []).push({ texto, fecha: Date.now() });
+      guardar('notas', notas);
+      cerrarHoja();
+      mostrarRecuerdo(p);
+      pintar();
+      aviso('Recuerdo guardado', 2000);
+    }, true));
+  campo.focus();
+}
+function borrarRecuerdo(id, nota) {
+  hoja('¿Borrar este recuerdo?', item('Sí, borrar', hacer(() => {
+    notas[id] = (notas[id] || []).filter((n) => n !== nota);
+    if (!notas[id].length) delete notas[id];
+    guardar('notas', notas);
+    mostrarRecuerdo(cola[indice]);
+    pintar();
+  }), true));
+}
+// La postal que aparece en el reproductor cuando vuelve a sonar
+function mostrarRecuerdo(p) {
+  const lista = (p && notas[p.id]) || [];
+  const n = lista[lista.length - 1];
+  $('postal').hidden = !n;
+  if (!n) return;
+  $('postal').replaceChildren(
+    crear('small', { textContent: `Un recuerdo del ${fechaLarga(n.fecha)}` }),
+    crear('p', { textContent: n.texto }));
+}
+function vistaRecuerdos(c) {
+  $('titulo').textContent = 'Cápsula';
+  const todos = pistas.flatMap((p) => (notas[p.id] || []).map((n) => ({ p, n })))
+    .sort((a, b) => b.n.fecha - a.n.fecha);
+  if (!todos.length) {
+    c.append(crear('p', { className: 'nota', textContent: 'Tu cápsula está vacía. Mientras suena una canción, toca "Recuerdo".' }));
+    return;
+  }
+  c.append(...todos.map(({ p, n }) => crear('article', { className: 'recuerdo vidrio' },
+    crear('p', { textContent: n.texto }),
+    crear('small', { textContent: fechaLarga(n.fecha) }),
+    crear('div', { className: 'recuerdo-pie' },
+      crear('button', { className: 'recuerdo-cancion', onclick: () => reproducirLista([p], 0) },
+        crear('img', { src: portada(p), alt: '' }),
+        crear('span', {}, crear('b', { textContent: p.titulo }), crear('small', { textContent: p.artista }))),
+      crear('button', { className: 'mas', ariaLabel: 'Borrar recuerdo', onclick: () => borrarRecuerdo(p.id, n) }, icono('quitar'))))));
+}
+
+/* ---------- Jardín vivo ---------- */
+const colores = new Map();
+const semillaDe = (texto) => [...texto].reduce((h, x) => (Math.imul(h, 31) + x.codePointAt(0)) >>> 0, 7);
+const RESERVA = [345, 18, 46, 214, 278, 6];
+
+// Tono dominante de la carátula, aclarado para que la flor se distinga
+async function colorDe(p) {
+  if (colores.has(p.id)) return colores.get(p.id);
+  let tono = RESERVA[semillaDe(p.id) % RESERVA.length];
+  if (p.cover) {
+    try {
+      const bmp = await createImageBitmap(p.cover);
+      const c = Object.assign(document.createElement('canvas'), { width: 20, height: 20 });
+      const g = c.getContext('2d', { willReadFrequently: true });
+      g.drawImage(bmp, 0, 0, 20, 20);
+      const d = g.getImageData(0, 0, 20, 20).data;
+      const cubos = new Array(24).fill(0);
+      for (let i = 0; i < d.length; i += 4) {
+        const r = d[i], v = d[i + 1], a = d[i + 2];
+        const max = Math.max(r, v, a), dif = max - Math.min(r, v, a);
+        if (dif < 30) continue; // grises
+        const h = max === r ? ((v - a) / dif + 6) % 6 : max === v ? (a - r) / dif + 2 : (r - v) / dif + 4;
+        cubos[Math.floor(h * 4) % 24] += dif;
+      }
+      const mejor = Math.max(...cubos);
+      if (mejor > 0) tono = cubos.indexOf(mejor) * 15 + 7;
+    } catch (e) { console.warn(e); }
+  }
+  colores.set(p.id, tono);
+  return tono;
+}
+
+function svg(tag, attrs, ...hijos) {
+  const e = document.createElementNS('http://www.w3.org/2000/svg', tag);
+  for (const [k, v] of Object.entries(attrs)) e.setAttribute(k, v);
+  e.append(...hijos.filter(Boolean));
+  return e;
+}
+const etapa = (p) => {
+  const n = conteo[p.id] || 0;
+  if (n >= 10) return 'arbusto';
+  if (n >= 3) return 'flor';
+  return n || favoritas.has(p.id) ? 'brote' : 'semilla';
+};
+function dibujarFlor(p) {
+  const e = etapa(p);
+  const s = semillaDe(p.id);
+  const petalos = 5 + (s % 4);
+  const cabeza = e === 'brote'
+    ? [svg('ellipse', { cx: 40, cy: 44, rx: 8, ry: 13, class: 'petalo' })]
+    : Array.from({ length: petalos }, (_, i) => svg('ellipse', {
+      cx: 40, cy: 24, rx: e === 'arbusto' ? 10 : 8, ry: e === 'arbusto' ? 18 : 14,
+      class: i % 2 ? 'petalo claro' : 'petalo', transform: `rotate(${(360 / petalos) * i} 40 40)`,
+    }));
+  return svg('svg', { viewBox: '0 0 80 112', 'aria-hidden': 'true' },
+    favoritas.has(p.id) && svg('circle', { cx: 40, cy: 40, r: 36, class: 'halo' }),
+    svg('path', { d: `M40 112 Q${30 + (s % 20)} 80 40 44`, class: 'tallo' }),
+    svg('path', { d: 'M39 88 Q18 86 14 70 Q34 70 39 88z', class: 'hoja-verde' }),
+    e !== 'brote' && svg('path', { d: 'M41 76 Q62 74 66 58 Q46 58 41 76z', class: 'hoja-verde' }),
+    ...cabeza,
+    e !== 'brote' && svg('circle', { cx: 40, cy: 40, r: e === 'arbusto' ? 11 : 8, class: 'centro' }),
+    notas[p.id] && svg('path', { d: 'M62 18c-6-12-16-6-8 3-10 2-6 12 4 5 1 10 11 8 6-1 10 3 12-9 2-8 6-9-3-12-4 1z', class: 'mariposa' }));
+}
+
+function momentoDelDia(h = new Date().getHours()) {
+  if (h >= 5 && h < 9) return 'amanecer';
+  if (h >= 9 && h < 17) return 'dia';
+  if (h >= 17 && h < 20) return 'atardecer';
+  return 'noche';
+}
+const plantadas = () => pistas.filter((p) => etapa(p) !== 'semilla')
+  .sort((a, b) => semillaDe(a.id) - semillaDe(b.id));
+
+function vistaJardin(c) {
+  $('titulo').textContent = 'Tu jardín';
+  const todas = plantadas();
+  // Si hay muchísimas, se muestran las más escuchadas
+  const vivas = todas.length > 160
+    ? [...todas].sort((a, b) => (conteo[b.id] || 0) - (conteo[a.id] || 0)).slice(0, 160) : todas;
+  const cielo = crear('div', { className: `pradera ${momentoDelDia()}` },
+    crear('div', { className: 'astro' }),
+    ...Array.from({ length: 12 }, (_, i) => {
+      const luz = crear('i', { className: 'luciernaga' });
+      luz.style.cssText = `left:${(i * 31) % 94}%;top:${(i * 17) % 70}%;animation-delay:-${i * 0.7}s`;
+      return luz;
+    }));
+  const bancal = crear('div', { className: 'bancal' }, ...vivas.map((p, i) => {
+    const flor = crear('button', {
+      className: `flor e-${etapa(p)}`, ariaLabel: `${p.titulo}, ${p.artista}`,
+      onclick: () => {
+        reproducirLista(vivas, i, false);
+        aviso(`${p.titulo} · escuchada ${conteo[p.id] || 0} veces`, 3000);
+      },
+    }, dibujarFlor(p), crear('small', { textContent: p.titulo }));
+    flor.dataset.id = p.id;
+    flor.classList.toggle('activa', cola[indice]?.id === p.id);
+    flor.style.setProperty('--retraso', `-${(semillaDe(p.id) % 50) / 10}s`);
+    colorDe(p).then((t) => flor.style.setProperty('--tono', t));
+    return flor;
+  }));
+  cielo.append(vivas.length ? bancal : crear('p', { className: 'sin-flores',
+    textContent: 'Tu jardín espera su primera flor. Escucha una canción o márcala como favorita.' }));
+  c.append(
+    crear('p', { className: 'nota', textContent: `${todas.length} plantadas · ${pistas.length - todas.length} semillas por descubrir` }),
+    cielo,
+    crear('p', { className: 'nota', textContent: 'Brote: recién escuchada. Flor: 3 veces. Gran flor: 10. Halo: favorita. Mariposa: tiene un recuerdo.' }),
+    crear('button', { className: 'pastilla primario', onclick: () => {
+      const dormidas = pistas.filter((p) => etapa(p) === 'semilla');
+      if (!dormidas.length) return aviso('Ya no quedan semillas por descubrir');
+      reproducirLista([dormidas[Math.floor(Math.random() * dormidas.length)]], 0);
+    } }, icono('destello'), 'Regar una semilla'));
+}
+
+/* ---------- Respaldo ---------- */
+// Los identificadores cambian entre teléfonos: se respalda por título, artista y álbum
+const huella = (p) => JSON.stringify([p.titulo, p.artista, p.album]);
+
+function crearRespaldo() {
+  const porId = new Map(pistas.map((p) => [p.id, huella(p)]));
+  const traducir = (ids) => ids.map((id) => porId.get(id)).filter(Boolean);
+  const mapa = (objeto) => Object.fromEntries(Object.entries(objeto)
+    .filter(([id]) => porId.has(id)).map(([id, v]) => [porId.get(id), v]));
+  return JSON.stringify({
+    app: 'cristal', version: 1, fecha: Date.now(),
+    favoritas: traducir([...favoritas]),
+    listas: listas.map((l) => ({ id: l.id, nombre: l.nombre, canciones: traducir(l.ids) })),
+    historial: traducir(historial),
+    conteo: mapa(conteo),
+    notas: mapa(notas),
+    perfil: leerPerfil(),
+    tema: document.documentElement.dataset.tema,
+    foto: leer('foto', ''),
+  });
+}
+function guardarRespaldo() {
+  const nombre = `cristal-respaldo-${new Date().toISOString().slice(0, 10)}.json`;
+  const datos = crearRespaldo();
+  if (nativo?.guardarArchivo) return nativo.guardarArchivo(nombre, datos);
+  const url = URL.createObjectURL(new Blob([datos], { type: 'application/json' }));
+  crear('a', { href: url, download: nombre }).click();
+  setTimeout(() => URL.revokeObjectURL(url), 5000);
+}
+function respaldoGuardado(bien) {
+  aviso(bien ? 'Respaldo guardado' : 'No se pudo guardar el respaldo');
+}
+
+const esImagen = (s) => typeof s === 'string' && /^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(s);
+const comoLista = (x) => (Array.isArray(x) ? x : []);
+function restaurarRespaldo(texto) {
+  const r = JSON.parse(texto);
+  if (r?.app !== 'cristal') throw new Error('No es un respaldo de Cristal');
+  const porHuella = new Map(pistas.map((p) => [huella(p), p.id]));
+  const faltan = new Set();
+  const id = (h) => {
+    const encontrado = porHuella.get(h);
+    if (!encontrado) faltan.add(h);
+    return encontrado;
+  };
+  const ids = (x) => comoLista(x).map(id).filter(Boolean);
+
+  favoritas = new Set([...favoritas, ...ids(r.favoritas)]);
+  for (const l of comoLista(r.listas)) {
+    if (typeof l?.id !== 'string' || typeof l.nombre !== 'string') continue;
+    let destino = listas.find((x) => x.id === l.id);
+    if (!destino) listas.push(destino = { id: l.id, nombre: l.nombre.slice(0, 60), ids: [] });
+    destino.ids = [...new Set([...destino.ids, ...ids(l.canciones)])];
+  }
+  historial = [...new Set([...historial, ...ids(r.historial)])].slice(0, 100);
+  for (const [h, n] of Object.entries(r.conteo || {})) {
+    const i = id(h);
+    if (i && Number.isFinite(n)) conteo[i] = Math.max(conteo[i] || 0, n);
+  }
+  for (const [h, lista] of Object.entries(r.notas || {})) {
+    const i = id(h);
+    if (!i) continue;
+    for (const n of comoLista(lista)) {
+      if (typeof n?.texto !== 'string' || !Number.isFinite(n.fecha)) continue;
+      notas[i] ||= [];
+      if (!notas[i].some((x) => x.fecha === n.fecha)) notas[i].push({ texto: n.texto.slice(0, 280), fecha: n.fecha });
+    }
+  }
+  guardar('favoritas', [...favoritas]);
+  guardarListas();
+  guardar('historial', historial);
+  guardar('conteo', conteo);
+  guardar('notas', notas);
+  const p = r.perfil;
+  if (p && (p.nombre || p.foto)) {
+    guardar('perfil', { nombre: String(p.nombre || '').slice(0, 30), tipo: String(p.tipo || '').slice(0, 30),
+      foto: esImagen(p.foto) ? p.foto : '' });
+  }
+  if (['jardin', 'noche'].includes(r.tema)) aplicarTema(r.tema);
+  if (esImagen(r.foto)) { guardar('foto', r.foto); aplicarFondo(r.foto); }
+  pintar();
+  pintarCorazon();
+  mostrarRecuerdo(cola[indice]);
+  return faltan.size;
+}
+async function abrirRespaldo(archivo) {
+  try {
+    if (archivo.size > 5e6) throw new Error('Archivo demasiado grande');
+    const faltan = restaurarRespaldo(await archivo.text());
+    aviso(faltan ? `Restaurado. ${faltan} canciones no están en este teléfono` : 'Respaldo restaurado', 6000);
+  } catch (e) {
+    console.warn(e);
+    aviso('Ese archivo no es un respaldo válido');
   }
 }
 
@@ -789,7 +1069,7 @@ function ir(nombre, clave) {
 function pintar() {
   const c = $('contenido');
   const titulos = { inicio: 'Inicio', albumes: 'Álbumes', artistas: 'Artistas', canciones: 'Canciones', listas: 'Listas', buscar: 'Buscar' };
-  const seccion = { album: 'albumes', artista: 'artistas', coleccion: 'listas', lista: 'listas' }[vista.nombre] || vista.nombre;
+  const seccion = { album: 'albumes', artista: 'artistas', coleccion: 'listas', lista: 'listas', jardin: 'inicio', recuerdos: 'listas' }[vista.nombre] || vista.nombre;
   document.querySelectorAll('#nav button').forEach((b) =>
     b.dataset.vista === seccion ? b.setAttribute('aria-current', 'page') : b.removeAttribute('aria-current'));
   $('titulo').textContent = titulos[seccion];
@@ -814,6 +1094,10 @@ function pintar() {
       tarjeta(nombre, `${ps.length} canciones`, portada(ps.find((p) => p.cover)), () => ir('artista', nombre), true))));
   } else if (vista.nombre === 'canciones') {
     vistaCanciones(c);
+  } else if (vista.nombre === 'jardin') {
+    vistaJardin(c);
+  } else if (vista.nombre === 'recuerdos') {
+    vistaRecuerdos(c);
   } else if (vista.nombre === 'listas') {
     vistaListas(c);
   } else if (vista.nombre === 'coleccion') {
@@ -970,13 +1254,13 @@ function mezclar(a) {
   }
   return a;
 }
-function reproducirLista(items, i) {
+function reproducirLista(items, i, abrir = true) {
   colaOriginal = [...items];
   const elegida = items[i];
   cola = aleatorio ? [elegida, ...mezclar(items.filter((p) => p !== elegida))] : [...items];
   indice = cola.indexOf(elegida);
   cargar();
-  abrirReproductor(true); // la carátula se expande al elegir una canción
+  if (abrir) abrirReproductor(true); // la carátula se expande al elegir una canción
 }
 
 async function cargar({ desde = 0, tocar = true } = {}) {
@@ -1005,10 +1289,11 @@ async function cargar({ desde = 0, tocar = true } = {}) {
   $('repArtista').textContent = `${p.artista} — ${p.album}`;
   $('repCalidad').textContent = p.formato === 'MP3' ? 'MP3' : `FLAC · ${p.bits} bits · ${p.hz / 1000} kHz`;
   $('tTotal').textContent = tiempo(p.duracion);
-  document.querySelectorAll('.fila').forEach((f) => f.classList.toggle('activa', f.dataset.id === p.id));
+  document.querySelectorAll('.fila, .flor').forEach((f) => f.classList.toggle('activa', f.dataset.id === p.id));
   pintarCola();
   enviarCaratula(p);
   pintarCorazon();
+  mostrarRecuerdo(p);
   guardarSesion();
 
   if ('mediaSession' in navigator) {

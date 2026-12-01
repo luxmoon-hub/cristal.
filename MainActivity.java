@@ -58,6 +58,8 @@ public class MainActivity extends Activity {
     private static final String HOST = "appassets.androidplatform.net";
     private static final int ELEGIR = 1;
     private static final int PERMISOS = 2;
+    private static final int GUARDAR = 3;
+    private String respaldoPendiente;
     private static MainActivity actual;
     // Datos de la canción que se muestran en la notificación
     private static String titulo = "", artista = "", album = "";
@@ -153,6 +155,21 @@ public class MainActivity extends Activity {
 
     @Override
     protected void onActivityResult(int codigo, int resultado, Intent datos) {
+        if (codigo == GUARDAR) {
+            if (resultado == RESULT_OK && datos != null && datos.getData() != null
+                    && respaldoPendiente != null) {
+                boolean bien = false;
+                try (java.io.OutputStream out = getContentResolver().openOutputStream(datos.getData())) {
+                    out.write(respaldoPendiente.getBytes(java.nio.charset.StandardCharsets.UTF_8));
+                    bien = true;
+                } catch (Exception e) {
+                    android.util.Log.w("Cristal", "No se guardó el respaldo", e);
+                }
+                js("respaldoGuardado(" + bien + ")");
+            }
+            respaldoPendiente = null;
+            return;
+        }
         if (codigo != ELEGIR || respuesta == null) return;
         Uri[] uris = null;
         if (resultado == RESULT_OK && datos != null) {
@@ -300,6 +317,23 @@ public class MainActivity extends Activity {
                     } catch (Exception e) {
                         android.util.Log.w("Cristal", "No se pudo iniciar el servicio", e);
                     }
+                }
+            });
+        }
+
+        // El usuario elige dónde guardar el respaldo
+        @JavascriptInterface
+        public void guardarArchivo(String nombre, String contenido) {
+            runOnUiThread(() -> {
+                respaldoPendiente = contenido;
+                Intent i = new Intent(Intent.ACTION_CREATE_DOCUMENT)
+                        .addCategory(Intent.CATEGORY_OPENABLE)
+                        .setType("application/json")
+                        .putExtra(Intent.EXTRA_TITLE, nombre);
+                try {
+                    startActivityForResult(i, GUARDAR);
+                } catch (Exception e) {
+                    js("respaldoGuardado(false)");
                 }
             });
         }
