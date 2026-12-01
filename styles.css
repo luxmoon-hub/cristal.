@@ -721,7 +721,7 @@ body.sonando #reproductor[data-forma="cassette"] .carrete { animation: gira 3s l
 #reproductor.karaoke #letra { display: block; height: 56dvh; margin-top: 60px; text-align: center; }
 #reproductor.karaoke .linea { text-align: center; font-size: 31px; }
 #reproductor.karaoke .linea.actual { color: var(--tinte); text-shadow: 0 0 22px var(--tinte); scale: 1.04; }
-#reproductor.karaoke .opciones .opcion:not(#btnKaraoke):not(#btnFragmento) { display: none; }
+#reproductor.karaoke .opciones .opcion:not(#btnMasOpc) { display: none; }
 
 .silvestre { position: absolute; width: 11px; height: 11px; z-index: 1; pointer-events: none; border-radius: 50%; transform-origin: 50% 200%;
   background: radial-gradient(circle, #ffd23f 0 2px, transparent 2.5px), radial-gradient(circle at 50% 18%, var(--c) 0 2.6px, transparent 3px), radial-gradient(circle at 82% 40%, var(--c) 0 2.6px, transparent 3px),
@@ -742,3 +742,21 @@ body.sonando #reproductor[data-forma="cassette"] .carrete { animation: gira 3s l
 .mosaicos.amplios b, .mosaicos.amplios small { white-space: normal; overflow-wrap: anywhere; }
 .mosaicos.amplios b { font-size: 14px; }
 .mosaicos.amplios svg { flex: none; }
+
+/* ---------- Orden y calma ---------- */
+.duo { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 12px; }
+.duo button { display: flex; align-items: center; gap: 10px; padding: 14px; border-radius: 22px; text-align: left; min-width: 0; }
+.duo svg { width: 26px; height: 26px; flex: none; color: var(--acento); }
+.duo span { min-width: 0; }
+.duo b, .duo small { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.duo b { font: 400 19px 'Cristal Script', serif; }
+.ficha.vacia { opacity: .55; }
+.mosaico.ancho { width: 100%; margin-bottom: 8px; padding: 14px 16px; }
+.mosaico.ancho > span { flex: 1; }
+.mosaico.ancho svg { width: 24px; height: 24px; flex: none; }
+.resumen { display: grid; grid-template-columns: repeat(4, 1fr); text-align: center; gap: 4px; padding: 16px 8px; }
+.resumen b { display: block; font: 400 24px 'Cristal Script', serif; }
+.resumen small { font-size: 11px; }
+.opciones { gap: 10px; }
+.opciones .opcion { min-width: 0; flex: 1; }
+.rep-panel h3 { margin-top: 28px; }

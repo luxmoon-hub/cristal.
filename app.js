@@ -372,24 +372,29 @@ function mover(l, p, paso) {
 }
 function menuCancion(p, enCola) {
   const l = vista.nombre === 'lista' && !enCola ? listas.find((x) => x.id === vista.clave) : null;
-  const ocultarReproductor = () => abrirReproductor(false);
+  const salir = () => abrirReproductor(false);
   hoja(p.titulo,
     item('Reproducir a continuación', hacer(() => encolar(p, true))),
     item('Añadir al final de la cola', hacer(() => encolar(p, false))),
-    enCola && item('Quitar de la cola', hacer(() => quitarDeCola(p))),
     item(favoritas.has(p.id) ? 'Quitar de Favoritas' : 'Añadir a Favoritas', hacer(() => alternarFavorita(p))),
     item('Añadir a una lista', () => elegirLista(p)),
-    item('Guardar un recuerdo', () => escribirRecuerdo(p)),
-    item('Elegir su flor', () => elegirFlor(p)),
-    item('Ánimo y momento', () => marcarAnimo([p], p.titulo)),
-    item('Editar datos', () => editarCancion(p)),
-    item('Cambiar portada', hacer(() => cambiarPortada(p))),
+    enCola && item('Quitar de la cola', hacer(() => quitarDeCola(p))),
     l && item('Subir en la lista', hacer(() => mover(l, p, -1))),
     l && item('Bajar en la lista', hacer(() => mover(l, p, 1))),
     l && item('Quitar de esta lista', hacer(() => { l.ids = l.ids.filter((id) => id !== p.id); guardarListas(); pintar(); })),
-    item('Ir al álbum', hacer(() => { ocultarReproductor(); ir('album', claveAlbum(p)); })),
-    item('Ir al artista', hacer(() => { ocultarReproductor(); ir('artista', p.artistaAlbum); })),
-    item('Quitar de la biblioteca', hacer(() => borrar(p))));
+    item('Ir al álbum', hacer(() => { salir(); ir('album', claveAlbum(p)); })),
+    item('Ir al artista', hacer(() => { salir(); ir('artista', p.artistaAlbum); })),
+    item('Más opciones…', () => menuCancionMas(p, enCola)));
+}
+function menuCancionMas(p, enCola) {
+  hoja(p.titulo,
+    item('Guardar un recuerdo', () => escribirRecuerdo(p)),
+    item('Ánimo y momento', () => marcarAnimo([p], p.titulo)),
+    item('Editar datos', () => editarCancion(p)),
+    item('Elegir su flor', () => elegirFlor(p)),
+    item('Cambiar portada', hacer(() => cambiarPortada(p))),
+    item('Quitar de la biblioteca', hacer(() => borrar(p))),
+    item('‹ Volver', () => menuCancion(p, enCola)));
 }
 
 /* ---------- Temporizador para dormir ---------- */
@@ -493,14 +498,28 @@ async function usarFoto(archivo) {
 }
 function menuAjustes() {
   hoja('Ajustes',
-    item('Personalizar', hacer(() => ir('personalizar')), true),
+    item('Personalizar', hacer(() => ir('personalizar'))),
     item('Mi perfil', () => menuPerfil()),
-    item('Rincón mágico', hacer(() => { abrirReproductor(false); ir('magia'); })),
-    item('Ecualizador', menuEQ),
-    item('Temporizador para dormir', menuSueno),
+    item('Biblioteca', hacer(() => ir('biblioteca'))),
+    item('Rincón mágico', hacer(() => ir('magia'))),
+    item('Sonido y ecualizador', menuEQ),
+    item(`Transiciones suaves: ${suave ? 'sí' : 'no'}`, () => {
+      suave = !suave; guardar('suave', suave); ajustarVolumen(); vigilarFundido(); menuAjustes();
+    }),
+    item('Copia de seguridad', menuRespaldo),
+    nativo && item('Música del teléfono', menuMusicaTelefono));
+}
+function menuRespaldo() {
+  hoja('Copia de seguridad',
     item('Guardar respaldo', hacer(guardarRespaldo)),
     item('Restaurar respaldo', hacer(() => $('inRespaldo').click())),
-    nativo && item('Buscar música en el teléfono', hacer(() => $('btnBuscar').onclick())));
+    item('‹ Volver', menuAjustes));
+}
+function menuMusicaTelefono() {
+  hoja('Música del teléfono',
+    item('Buscar canciones nuevas', hacer(() => $('btnBuscar').onclick())),
+    item('Ver carpetas', hacer(() => ir('carpetas'))),
+    item('‹ Volver', menuAjustes));
 }
 
 /* ---------- Recordar dónde se quedó ---------- */
@@ -636,6 +655,7 @@ function iniciarExtras() {
   $('inRespaldo').onchange = (e) => { const f = e.target.files[0]; e.target.value = ''; if (f) abrirRespaldo(f); };
   $('hoja').onclick = (e) => { if (e.target === $('hoja')) cerrarHoja(); };
   $('inFoto').onchange = (e) => { const f = e.target.files[0]; e.target.value = ''; if (f) usarFoto(f); };
+  $('btnMasOpc').onclick = menuReproductor;
   $('btnKaraoke').onclick = karaoke;
   $('btnFragmento').onclick = marcarFragmento;
   $('btnCompartir').onclick = postalCancion;
@@ -775,9 +795,11 @@ function vistaInicio(c) {
       crear('button', { className: 'pastilla primario', onclick: () => tocarAleatorio(porTitulo()) }, icono('azar'), 'Mezclar todo'))],
     jardin: () => {
       const vivas = plantadas().length;
-      return [crear('button', { className: 'entrada-jardin vidrio', onclick: () => ir('jardin') }, icono('brote'),
-        crear('span', {}, crear('b', { textContent: 'Tu jardín vivo' }),
-          crear('small', { textContent: vivas ? `${vivas} canciones han brotado` : 'Planta tu primera canción' })))];
+      return [crear('div', { className: 'duo' },
+        crear('button', { className: 'vidrio', onclick: () => ir('jardin') }, icono('brote'),
+          crear('span', {}, crear('b', { textContent: 'Mi jardín' }), crear('small', { textContent: vivas ? `${vivas} flores` : 'Planta una canción' }))),
+        crear('button', { className: 'vidrio', onclick: () => ir('magia') }, icono('destello'),
+          crear('span', {}, crear('b', { textContent: 'Rincón' }), crear('small', { textContent: 'Mezclas y más' }))))];
     },
     semilla: () => {
       const s = semillaDelDia();
@@ -785,8 +807,6 @@ function vistaInicio(c) {
         crear('img', { src: portada(s), alt: '' }),
         crear('span', {}, crear('small', { textContent: 'Semilla del día' }), crear('b', { textContent: s.titulo }), crear('small', { textContent: s.artista })))] : [];
     },
-    magia: () => [crear('button', { className: 'entrada-jardin vidrio', onclick: () => ir('magia') }, icono('destello'),
-      crear('span', {}, crear('b', { textContent: 'Rincón mágico' }), crear('small', { textContent: 'Mezclas, diario, concentración y más' })))],
     rincones: () => [crear('div', { className: 'rincones' },
       ...[['favoritas', 'Favoritas', 'corazon'], ['recientes', 'Escuchadas', 'reloj'], ['top', 'Más oídas', 'destello']]
         .map(([k, n, i]) => crear('button', { className: 'rincon vidrio', onclick: () => ir('coleccion', k) }, icono(i), n)))],
@@ -797,13 +817,12 @@ function vistaInicio(c) {
     },
     nuevas: () => {
       const nuevas = [...pistas].sort((a, b) => b.agregado - a.agregado);
-      return [titulo('Recién brotadas'), carrusel(...rejillaAlbumes(nuevas.slice(0, 60)).children)];
+      return [titulo('Recién brotadas'), carrusel(...rejillaAlbumes(nuevas.slice(0, 20)).children)];
     },
     listas: () => (listas.length ? [titulo('Tus listas'), crear('div', { className: 'mosaicos' }, ...listas.map((l) =>
       mosaico(l.nombre, `${porIds(l.ids).length} canciones`, maceta(l), () => ir('lista', l.id))))] : []),
   };
-  c.append(...estilo.inicio.filter(([, visible]) => visible).flatMap(([k]) => secciones[k]()),
-    crear('button', { className: 'pastilla vidrio personalizar', onclick: () => ir('personalizar') }, icono('destello'), 'Personalizar'));
+  c.append(...estilo.inicio.filter(([, visible]) => visible).flatMap(([k]) => secciones[k]?.() || []));
 }
 
 /* ---------- Cápsula de recuerdos ---------- */
@@ -1157,7 +1176,7 @@ const OPCIONES = {
   letraPos: { izquierda: 'A la izquierda', centro: 'Centrada' },
 };
 const TINTES = { rosa: '#ffb3c6', lavanda: '#cdb8ff', menta: '#b5e8c3', cielo: '#b3dcff', durazno: '#ffc9a3', ceniza: '#c4c1bb' };
-const SECCIONES = { portal: 'Saludo', semilla: 'Semilla del día', magia: 'Rincón mágico', jardin: 'Jardín vivo', rincones: 'Accesos rápidos', oidas: 'Vuelve a escuchar', nuevas: 'Recién brotadas', listas: 'Tus listas' };
+const SECCIONES = { portal: 'Saludo', semilla: 'Semilla del día', jardin: 'Jardín y Rincón', rincones: 'Accesos rápidos', oidas: 'Vuelve a escuchar', nuevas: 'Recién brotadas', listas: 'Tus listas' };
 const FLORES = { margarita: 'Margarita', rosa: 'Rosa', girasol: 'Girasol', cerezo: 'Cerezo', lavanda: 'Lavanda', hongo: 'Hongo mágico', cristal: 'Flor de cristal', dorada: 'Flor dorada', lunar: 'Flor de luna' };
 
 // Solo se aceptan valores conocidos (también al restaurar un respaldo)
@@ -1172,7 +1191,7 @@ function limpiarEstilo(e = {}) {
     ...Object.keys(SECCIONES).filter((k) => !vistas.has(k)).map((k) => [k, true])];
   // Quien ya tenía la app ve lo nuevo arriba, no escondido al final
   if (guardadas.length && !vistas.has('semilla')) {
-    const nuevas = limpio.inicio.filter(([k]) => k === 'semilla' || k === 'magia');
+    const nuevas = limpio.inicio.filter(([k]) => k === 'semilla');
     limpio.inicio = limpio.inicio.filter((x) => !nuevas.includes(x));
     limpio.inicio.splice(1, 0, ...nuevas);
   }
@@ -1655,6 +1674,14 @@ function modoCoche() {
 
 /* ---------- Karaoke y repetir un fragmento ---------- */
 let puntoA = null, puntoB = null;
+function menuReproductor() {
+  const botones = [['btnRecuerdo', 'Guardar un recuerdo'], ['btnDesfase', 'Ajustar la letra'], ['btnKaraoke', 'Karaoke'],
+    ['btnFragmento', null], ['btnCompartir', 'Crear postal'], ['btnCoche', 'Modo coche'], ['animar', 'Carátula animada']];
+  hoja('Más del reproductor', ...botones.map(([id, texto]) => {
+    const b = $(id);
+    return item(texto || b.querySelector('span').textContent, hacer(() => b.click()), b.getAttribute('aria-pressed') === 'true');
+  }));
+}
 function karaoke() {
   const rep = $('reproductor');
   const activo = !rep.classList.contains('karaoke');
@@ -1898,30 +1925,70 @@ function vistaMagia(c) {
   $('titulo').textContent = 'Rincón';
   const grupo = (titulo, ...hijos) => [crear('h2', { className: 'seccion', textContent: titulo }), crear('div', { className: 'mosaicos amplios' }, ...hijos)];
   c.append(
-    ...grupo('Mezclas según tu ánimo y momento', ...Object.entries(ANIMOS).map(([k, n]) => {
+    crear('h2', { className: 'seccion', textContent: 'Tu ánimo hoy' }),
+    crear('div', { className: 'fichas' }, ...Object.entries(ANIMOS).map(([k, n]) => {
       const ps = delAnimo(k);
-      return mosaico(n, ps.length ? `${ps.length} canciones` : 'Sin canciones aún', icono(ps.length ? 'play' : 'brote'),
-        () => (ps.length ? tocarMezcla(ps) : aviso('Marca canciones desde su botón ⋯ → Ánimo y momento', 5000)));
+      return crear('button', { className: 'ficha' + (ps.length ? '' : ' vacia'), textContent: ps.length ? `${n} · ${ps.length}` : n,
+        onclick: () => (ps.length ? tocarMezcla(ps) : aviso('Marca canciones desde ⋯ → Más opciones → Ánimo, o desde un álbum', 5000)) });
     })),
-    ...grupo('Descubrir',
+    ...grupo('Para ti',
       mosaico('Ruleta de semillas', 'Una canción al azar', icono('azar'), ruleta),
       mosaico('Diario musical', 'Calendario y tu año', icono('reloj'), () => ir('diario')),
-      mosaico('Carpetas', 'Como están guardadas', icono('carpeta'), () => ir('carpetas')),
-      mosaico('Cápsula', 'Recuerdos y cartas', icono('capsula'), () => ir('recuerdos'))),
+      mosaico('Cápsula', 'Recuerdos y cartas', icono('capsula'), () => ir('recuerdos')),
+      mosaico('Dos jardines', 'Compartir y unir', icono('corazon'), () => hoja('Dos jardines en uno',
+        item('Compartir el mío', hacer(compartirJardin)), item('Abrir el de alguien', hacer(() => $('inRespaldo').click()))))),
     ...grupo('Momentos',
       mosaico('Concentración', `${arboles.length} árboles`, icono('brote'), concentracion),
       mosaico('Modo dormir', 'Cielo y volumen suave', icono('luna'), modoDormir),
       mosaico('Modo coche', 'Botones enormes', icono('sig'), modoCoche),
-      mosaico(suave ? 'Transiciones: sí' : 'Transiciones: no', 'Fundido entre canciones', icono('destello'), () => {
-        suave = !suave;
-        guardar('suave', suave);
-        ajustarVolumen();
-        vigilarFundido();
-        pintar();
-      })),
-    ...grupo('Dos jardines en uno',
-      mosaico('Compartir el mío', 'Crea un archivo', icono('corazon'), compartirJardin),
-      mosaico('Abrir otro jardín', 'Ver lo que comparten', icono('mas'), () => $('inRespaldo').click())));
+      mosaico('Biblioteca', 'Ordenar y revisar', icono('carpeta'), () => ir('biblioteca'))));
+}
+
+/* ---------- Biblioteca: ordenar y revisar ---------- */
+const sinAcentos = (t) => normal(`${t.titulo}|${t.artista}`);
+function revisables() {
+  const grupos = agrupar(pistas, sinAcentos);
+  return {
+    duplicadas: [...grupos.values()].filter((g) => g.length > 1).flat(),
+    sinportada: pistas.filter((x) => !x.cover),
+    nunca: pistas.filter((x) => !conteo[x.id]),
+    sinanimo: pistas.filter((x) => !momentos[x.id]),
+  };
+}
+const REVISAR = { duplicadas: 'Repetidas', sinportada: 'Sin portada', nunca: 'Sin escuchar', sinanimo: 'Sin ánimo' };
+function vistaBiblioteca(c) {
+  $('titulo').textContent = 'Biblioteca';
+  const r = revisables();
+  const artistas = new Set(pistas.map((x) => x.artistaAlbum)).size, albumes = new Set(pistas.map(claveAlbum)).size;
+  const seg = pistas.reduce((s, x) => s + x.duracion, 0), horas = seg >= 3600 ? `${Math.round(seg / 3600)} h` : `${Math.round(seg / 60)} min`;
+  const fila_ = (nombre, sub, i, onclick, extra) => crear('button', { className: 'mosaico vidrio ancho', onclick }, icono(i),
+    crear('span', {}, crear('b', { textContent: nombre }), crear('small', { textContent: sub })), extra);
+  const ocultas = leerOcultas().length;
+  c.append(
+    crear('section', { className: 'grupo vidrio resumen' },
+      ...[[pistas.length, 'canciones'], [albumes, 'álbumes'], [artistas, 'artistas'], [horas, 'de música']].map(([n, t]) =>
+        crear('div', {}, crear('b', { textContent: n }), crear('small', { textContent: t })))),
+    crear('h2', { className: 'seccion', textContent: 'Revisar' }),
+    ...Object.entries(REVISAR).map(([k, nombre]) => fila_(nombre,
+      r[k].length ? `${r[k].length} canciones` : 'Todo en orden', r[k].length ? 'brote' : 'destello', () => (r[k].length ? ir('revisar', k) : aviso('Nada que revisar aquí', 2000)))),
+    crear('h2', { className: 'seccion', textContent: 'Administrar' }),
+    fila_('Carpetas', excluidas.size ? `${excluidas.size} ocultas` : 'Elegir cuáles se ven', 'carpeta', () => ir('carpetas')),
+    nativo && fila_('Canciones que quitaste', ocultas ? `${ocultas} escondidas` : 'Ninguna', 'refrescar', () => {
+      if (!ocultas) return aviso('No has quitado ninguna', 2000);
+      hoja('Recuperar canciones', item(`Volver a mostrar ${ocultas}`, hacer(() => $('btnBuscar').onclick())));
+    }),
+    fila_('Copia de seguridad', 'Guardar o restaurar todo', 'capsula', menuRespaldo));
+}
+function vistaRevisar(c) {
+  const ps = revisables()[vista.clave] || [];
+  $('titulo').textContent = REVISAR[vista.clave] || 'Revisar';
+  if (!ps.length) return ir('biblioteca');
+  const orden_ = vista.clave === 'duplicadas' ? [...ps].sort((a, b) => sinAcentos(a).localeCompare(sinAcentos(b))) : [...ps].sort((a, b) => a.titulo.localeCompare(b.titulo));
+  c.append(crear('p', { className: 'nota', textContent: {
+    duplicadas: 'Tienen el mismo título y artista. Con ⋯ puedes quitar la que sobre.',
+    sinportada: 'Con ⋯ → Más opciones → Cambiar portada puedes ponerles una.',
+    nunca: 'Canciones que aún no has escuchado: buenas candidatas a semilla.',
+    sinanimo: 'Marca su ánimo con ⋯ → Más opciones.' }[vista.clave] }), botonesDeLista(orden_), lista(orden_));
 }
 
 /* ---------- Almacén amplio (IndexedDB) para datos que crecen ---------- */
@@ -2193,7 +2260,7 @@ function ir(nombre, clave) {
 function pintar() {
   const c = $('contenido');
   const titulos = { inicio: 'Inicio', albumes: 'Álbumes', artistas: 'Artistas', canciones: 'Canciones', listas: 'Listas', buscar: 'Buscar' };
-  const seccion = { album: 'albumes', artista: 'artistas', coleccion: 'listas', lista: 'listas', jardin: 'inicio', recuerdos: 'listas', personalizar: 'inicio', magia: 'inicio', diario: 'inicio', carpetas: 'inicio', carpeta: 'inicio' }[vista.nombre] || vista.nombre;
+  const seccion = { album: 'albumes', artista: 'artistas', coleccion: 'listas', lista: 'listas', jardin: 'inicio', recuerdos: 'listas', personalizar: 'inicio', magia: 'inicio', biblioteca: 'inicio', revisar: 'inicio', diario: 'inicio', carpetas: 'inicio', carpeta: 'inicio' }[vista.nombre] || vista.nombre;
   document.querySelectorAll('#nav button').forEach((b) =>
     b.dataset.vista === seccion ? b.setAttribute('aria-current', 'page') : b.removeAttribute('aria-current'));
   $('titulo').textContent = titulos[seccion];
@@ -2225,6 +2292,10 @@ function pintar() {
     pintarJardin();
   } else if (vista.nombre === 'magia') {
     vistaMagia(c);
+  } else if (vista.nombre === 'biblioteca') {
+    vistaBiblioteca(c);
+  } else if (vista.nombre === 'revisar') {
+    vistaRevisar(c);
   } else if (vista.nombre === 'diario') {
     vistaDiario(c);
   } else if (vista.nombre === 'carpetas') {
@@ -2578,7 +2649,7 @@ $('btnLetra').onclick = () => {
   seguirLetra();
 };
 
-$('btnBuscar').hidden = !nativo;
+$('btnBuscar').hidden = true; // se usa desde Ajustes → Música del teléfono
 $('btnBuscar').onclick = () => {
   try { localStorage.removeItem('ocultas'); } catch {}
   nativo.pedirPermisos(true);

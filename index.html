@@ -33,7 +33,7 @@
         <button id="btnBuscar" class="vidrio redondo" aria-label="Buscar música en el teléfono" title="Buscar música en el teléfono" hidden><svg><use href="#i-refrescar"/></svg></button>
         <button id="btnAjustes" class="vidrio redondo" aria-label="Ajustes" title="Ajustes"><svg><use href="#i-ajustes"/></svg></button>
         <button id="btnArchivos" class="redondo primario" aria-label="Añadir archivos" title="Añadir archivos"><svg><use href="#i-mas"/></svg></button>
-        <button id="btnCarpeta" class="vidrio redondo" aria-label="Añadir carpeta" title="Añadir carpeta"><svg><use href="#i-carpeta"/></svg></button>
+        <button id="btnCarpeta" class="vidrio redondo" hidden aria-label="Añadir carpeta" title="Añadir carpeta"><svg><use href="#i-carpeta"/></svg></button>
       </div>
     </header>
     <input id="busqueda" class="vidrio" type="search" placeholder="Canciones, álbumes o artistas" aria-label="Buscar" hidden>
@@ -77,16 +77,19 @@
       </div>
       <label class="volumen">Volumen <input id="volumen" type="range" min="0" max="1" step="0.01" value="1"></label>
       <div class="opciones">
-        <button id="btnLetra" class="opcion" aria-pressed="true"><svg><use href="#i-letra"/></svg><span>Letra</span></button>
-        <button id="animar" class="opcion" aria-pressed="true"><svg><use href="#i-destello"/></svg><span>Animación</span></button>
-        <button id="btnDesfase" class="opcion"><svg><use href="#i-reloj"/></svg><span>Ajustar letra</span></button>
-        <button id="btnRecuerdo" class="opcion"><svg><use href="#i-capsula"/></svg><span>Recuerdo</span></button>
+<button id="btnLetra" class="opcion" aria-pressed="true"><svg><use href="#i-letra"/></svg><span>Letra</span></button>
         <button id="btnSueno" class="opcion"><svg><use href="#i-luna"/></svg><span>Dormir</span></button>
-        <button id="btnKaraoke" class="opcion" aria-pressed="false"><svg><use href="#i-nota"/></svg><span>Karaoke</span></button>
-        <button id="btnFragmento" class="opcion" aria-pressed="false"><svg><use href="#i-repetir"/></svg><span>Repetir parte</span></button>
-        <button id="btnCompartir" class="opcion"><svg><use href="#i-destello"/></svg><span>Postal</span></button>
-        <button id="btnCoche" class="opcion"><svg><use href="#i-sig"/></svg><span>Modo coche</span></button>
         <button id="btnEQ" class="opcion"><svg><use href="#i-ajustes"/></svg><span>Sonido</span></button>
+        <button id="btnMasOpc" class="opcion"><svg><use href="#i-puntos"/></svg><span>Más</span></button>
+        <div id="opcionesExtra" hidden>
+          <button id="animar" class="opcion" aria-pressed="true"><svg><use href="#i-destello"/></svg><span>Animación</span></button>
+          <button id="btnDesfase" class="opcion"><svg><use href="#i-reloj"/></svg><span>Ajustar letra</span></button>
+          <button id="btnRecuerdo" class="opcion"><svg><use href="#i-capsula"/></svg><span>Recuerdo</span></button>
+          <button id="btnKaraoke" class="opcion" aria-pressed="false"><svg><use href="#i-nota"/></svg><span>Karaoke</span></button>
+          <button id="btnFragmento" class="opcion" aria-pressed="false"><svg><use href="#i-repetir"/></svg><span>Repetir parte</span></button>
+          <button id="btnCompartir" class="opcion"><svg><use href="#i-destello"/></svg><span>Postal</span></button>
+          <button id="btnCoche" class="opcion"><svg><use href="#i-sig"/></svg><span>Modo coche</span></button>
+        </div>
       </div>
       <h3>A continuación</h3>
       <div id="cola"></div>
