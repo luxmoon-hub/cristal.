@@ -380,3 +380,51 @@ body.con-foto #fondo { inset: 0; animation: none; background-size: cover; backgr
   #nav span { font-size: 9px; letter-spacing: 0; }
   .acciones .redondo { width: 42px; height: 42px; }
 }
+
+/* ---------- Bienvenida ---------- */
+#bienvenida { position: fixed; inset: 0; z-index: 30; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; padding: 32px; text-align: center; color: #f4fbf2; cursor: pointer;
+  background: radial-gradient(60% 45% at 50% 30%, #8fbf8f, transparent 70%), linear-gradient(165deg, #4f8a68, #2c5c45 55%, #17382a);
+  transition: opacity .8s ease, transform .8s ease; animation: rescate 0s 8s forwards; }
+#bienvenida.fuera { opacity: 0; transform: scale(1.06); pointer-events: none; }
+@keyframes rescate { to { visibility: hidden; } }
+#bienvenida > * { animation: brota .9s cubic-bezier(.2,.8,.2,1) both; }
+#bienvenida > :nth-child(2) { animation-delay: .18s; }
+#bienvenida > :nth-child(3) { animation-delay: .34s; }
+#bienvenida > :nth-child(4) { animation-delay: .5s; }
+#bienvenida > :nth-child(5) { animation-delay: .8s; }
+#bienvenida h2 { font: 400 38px/1.2 'Cristal Script', serif; overflow-wrap: anywhere; max-width: 100%; }
+#bienvenida p { font-size: 17px; max-width: 280px; }
+#bienvenida small { color: #cfe5cf; margin-top: 20px; }
+.tipo { padding: 4px 16px; border-radius: 99px; background: #ffffff26; border: 1px solid #ffffff55; font-size: 13px; }
+@keyframes brota { from { opacity: 0; transform: translateY(22px); } }
+
+/* ---------- Avatar y perfil ---------- */
+.avatar { display: grid; place-items: center; flex: none; border-radius: 50%; overflow: hidden; background: linear-gradient(135deg, #ffd9cc, #ffb3c6); color: #2f4a3a; border: 3px solid #ffffffcc; font-family: 'Cristal Script', serif; text-shadow: none; }
+.avatar img { width: 100%; height: 100%; }
+.avatar.gigante { width: 132px; height: 132px; font-size: 60px; box-shadow: 0 0 0 12px #ffffff1f, 0 0 60px #fff6bd66; }
+.avatar.gigante svg { width: 60px; height: 60px; }
+.avatar.grande-p { width: 100px; height: 100px; font-size: 44px; }
+.avatar.medio { width: 52px; height: 52px; font-size: 24px; }
+.cambiar-foto { display: flex; flex-direction: column; align-items: center; gap: 8px; width: 100%; padding: 8px 0 14px; }
+.filtro.sugerencia { border: 1px solid #ffffff44; }
+
+/* ---------- Inicio en armonía ---------- */
+html { scroll-behavior: smooth; }
+.portal { padding: 18px 20px 22px; }
+.quien { display: flex; align-items: center; gap: 12px; text-align: left; margin-bottom: 52px; max-width: 100%; padding: 6px 16px 6px 6px; border-radius: 99px; background: #ffffff2b; border: 1px solid #ffffff55; -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px); }
+.quien span:last-child { min-width: 0; }
+.quien b, .quien small { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: #fff; }
+.portal h2 { font-size: 40px; margin-bottom: 2px; }
+.portal p { margin-bottom: 16px; }
+.rincones { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-top: 16px; }
+.rincon { display: flex; flex-direction: column; align-items: center; gap: 6px; min-width: 0; padding: 14px 4px; border-radius: 24px; font-size: 12px; font-weight: 700; }
+.rincon svg { color: var(--acento); }
+.carrusel { display: grid; grid-auto-flow: column; grid-auto-columns: 142px; gap: 14px; overflow-x: auto; scroll-snap-type: x proximity; scrollbar-width: none; padding: 4px 2px 12px; }
+.carrusel > * { scroll-snap-align: start; }
+.carrusel .tarjeta img { border-radius: 24px; }
+.floreciendo > * { animation: brota .8s cubic-bezier(.2,.8,.2,1) both; }
+.floreciendo > :nth-child(2) { animation-delay: .08s; }
+.floreciendo > :nth-child(3) { animation-delay: .16s; }
+.floreciendo > :nth-child(4) { animation-delay: .24s; }
+.floreciendo > :nth-child(n+5) { animation-delay: .32s; }
+@media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } #bienvenida > *, .floreciendo > * { animation: none; } }

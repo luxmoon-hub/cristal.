@@ -466,6 +466,7 @@ async function usarFoto(archivo) {
 function menuAjustes() {
   const tema = document.documentElement.dataset.tema;
   hoja('Ajustes',
+    item('Mi perfil', () => menuPerfil()),
     item('Tema Jardín mágico', () => { aplicarTema('jardin'); menuAjustes(); }, tema === 'jardin'),
     item('Tema Noche', () => { aplicarTema('noche'); menuAjustes(); }, tema === 'noche'),
     item('Usar una foto mía de fondo', hacer(() => $('inFoto').click())),
@@ -571,17 +572,6 @@ function vistaLista(c) {
         }), true)) })),
     ps.length ? lista(ps) : crear('p', { className: 'nota', textContent: 'Añade canciones desde el botón ⋯ de cada una' }));
 }
-function vistaInicio(c) {
-  const h = new Date().getHours();
-  c.append(crear('div', { className: 'portal' },
-    crear('p', { textContent: h < 12 ? 'Buenos días' : h < 19 ? 'Buenas tardes' : 'Buenas noches' }),
-    crear('h2', { textContent: 'Tu jardín de canciones' }),
-    crear('button', { className: 'pastilla primario', onclick: () => tocarAleatorio(porTitulo()) }, icono('azar'), 'Mezclar todo')));
-  const oidas = recientesOidas().slice(0, 5);
-  if (oidas.length) c.append(crear('h2', { className: 'seccion', textContent: 'Escuchado hace poco' }), lista(oidas));
-  const nuevas = [...pistas].sort((a, b) => b.agregado - a.agregado);
-  c.append(crear('h2', { className: 'seccion', textContent: 'Añadido recientemente' }), rejillaAlbumes(nuevas.slice(0, 60)));
-}
 function vistaCanciones(c) {
   const criterios = {
     titulo: ['Título', (a, b) => a.titulo.localeCompare(b.titulo)],
@@ -628,6 +618,136 @@ function atras() {
   return false;
 }
 
+/* ---------- Perfil y bienvenida ---------- */
+const TIPOS = ['Soñador/a', 'Explorador/a musical', 'Melómano/a', 'Alma tranquila'];
+const leerPerfil = () => leer('perfil', { nombre: '', tipo: '', foto: '' });
+
+function saludoDelDia(h = new Date().getHours()) {
+  if (h >= 5 && h < 12) return ['Buenos días', 'Que tu mañana florezca con música'];
+  if (h >= 12 && h < 19) return ['Buenas tardes', 'Una pausa para respirar y escuchar'];
+  return ['Buenas noches', 'Deja que las canciones te arrullen'];
+}
+function avatar(perfil, clase) {
+  const c = crear('span', { className: `avatar ${clase}` });
+  if (perfil.foto) c.append(crear('img', { src: perfil.foto, alt: '' }));
+  else if (perfil.nombre) c.textContent = [...perfil.nombre][0].toUpperCase();
+  else c.append(icono('artista'));
+  return c;
+}
+
+function mostrarBienvenida() {
+  const p = leerPerfil();
+  const [saludo, frase] = saludoDelDia();
+  $('bienvenida').replaceChildren(
+    avatar(p, 'gigante'),
+    crear('h2', { textContent: p.nombre ? `${saludo}, ${p.nombre}` : saludo }),
+    p.tipo && crear('span', { className: 'tipo', textContent: p.tipo }),
+    crear('p', { textContent: frase }),
+    crear('small', { textContent: 'Toca para entrar' }));
+  const pantalla = $('bienvenida');
+  const cerrar = () => {
+    if (pantalla.classList.contains('fuera')) return;
+    pantalla.classList.add('fuera');
+    setTimeout(() => pantalla.remove(), 800);
+    florecer();
+  };
+  pantalla.onclick = cerrar;
+  pantalla.onkeydown = (e) => { if (e.key === 'Enter') cerrar(); };
+  setTimeout(cerrar, 3200);
+}
+// Las secciones del inicio aparecen una tras otra
+let relojFlor;
+function florecer() {
+  clearTimeout(relojFlor);
+  $('contenido').classList.add('floreciendo');
+  relojFlor = setTimeout(() => $('contenido').classList.remove('floreciendo'), 1600);
+}
+
+// Recorta la foto en cuadrado y la reduce antes de guardarla (no sale del teléfono)
+async function fotoCuadrada(archivo) {
+  const bmp = await createImageBitmap(archivo);
+  const lado = Math.min(bmp.width, bmp.height);
+  const c = Object.assign(document.createElement('canvas'), { width: 400, height: 400 });
+  c.getContext('2d').drawImage(bmp, (bmp.width - lado) / 2, (bmp.height - lado) / 2, lado, lado, 0, 0, 400, 400);
+  return c.toDataURL('image/jpeg', 0.85);
+}
+
+function menuPerfil(borrador = leerPerfil()) {
+  const campo = (valor, ejemplo, clave) => {
+    const e = crear('input', { className: 'campo', value: valor, maxLength: 30, placeholder: ejemplo });
+    e.setAttribute('aria-label', ejemplo);
+    e.oninput = () => (borrador[clave] = e.value);
+    return e;
+  };
+  const tipo = campo(borrador.tipo, 'Tu tipo de usuario', 'tipo');
+  const elegir = crear('input', { type: 'file', accept: 'image/*', hidden: true });
+  elegir.onchange = async () => {
+    const f = elegir.files[0];
+    if (!f) return;
+    try {
+      borrador.foto = await fotoCuadrada(f);
+      menuPerfil(borrador);
+    } catch (e) {
+      console.warn(e);
+      aviso('No se pudo usar esa imagen');
+    }
+  };
+  hoja('Mi perfil',
+    crear('button', { className: 'cambiar-foto', onclick: () => elegir.click() },
+      avatar(borrador, 'grande-p'), crear('span', { textContent: 'Cambiar foto' })),
+    elegir,
+    campo(borrador.nombre, 'Tu nombre', 'nombre'),
+    tipo,
+    crear('div', { className: 'filtros' }, ...TIPOS.map((t) => crear('button', {
+      className: 'filtro sugerencia', textContent: t,
+      onclick: () => { borrador.tipo = tipo.value = t; },
+    }))),
+    borrador.foto && item('Quitar foto', () => { borrador.foto = ''; menuPerfil(borrador); }),
+    item('Guardar', () => {
+      guardar('perfil', { nombre: borrador.nombre.trim(), tipo: borrador.tipo.trim(), foto: borrador.foto });
+      cerrarHoja();
+      pintar();
+    }, true));
+}
+
+/* ---------- Inicio ---------- */
+function carrusel(...hijos) {
+  return crear('div', { className: 'carrusel' }, ...hijos);
+}
+function vistaInicio(c) {
+  const p = leerPerfil();
+  const [saludo, frase] = saludoDelDia();
+  c.append(crear('div', { className: 'portal' },
+    crear('button', { className: 'quien', onclick: () => menuPerfil() },
+      avatar(p, 'medio'),
+      crear('span', {},
+        crear('b', { textContent: p.nombre || 'Crea tu perfil' }),
+        crear('small', { textContent: p.tipo || 'Toca para personalizar' }))),
+    crear('h2', { textContent: saludo }),
+    crear('p', { textContent: frase }),
+    crear('button', { className: 'pastilla primario', onclick: () => tocarAleatorio(porTitulo()) }, icono('azar'), 'Mezclar todo')));
+
+  c.append(crear('div', { className: 'rincones' },
+    ...[['favoritas', 'Favoritas', 'corazon'], ['recientes', 'Escuchadas', 'reloj'], ['top', 'Más oídas', 'destello']]
+      .map(([k, n, i]) => crear('button', { className: 'rincon vidrio', onclick: () => ir('coleccion', k) }, icono(i), n))));
+
+  const tarjetaCancion = (items) => (x, i) =>
+    tarjeta(x.titulo, x.artista, portada(x), () => reproducirLista(items, i));
+  const oidas = recientesOidas().slice(0, 12);
+  if (oidas.length) {
+    c.append(crear('h2', { className: 'seccion', textContent: 'Vuelve a escuchar' }),
+      carrusel(...oidas.map(tarjetaCancion(oidas))));
+  }
+  const nuevas = [...pistas].sort((a, b) => b.agregado - a.agregado);
+  c.append(crear('h2', { className: 'seccion', textContent: 'Recién brotadas' }),
+    carrusel(...rejillaAlbumes(nuevas.slice(0, 60)).children));
+  if (listas.length) {
+    c.append(crear('h2', { className: 'seccion', textContent: 'Tus listas' }),
+      crear('div', { className: 'mosaicos' }, ...listas.map((l) =>
+        mosaico(l.nombre, `${porIds(l.ids).length} canciones`, 'nota', () => ir('lista', l.id)))));
+  }
+}
+
 /* ---------- Vistas ---------- */
 function fila(p, lista, i, { numero = false, borrable = true } = {}) {
   const tocar = crear('button', { className: 'tocar', onclick: () => reproducirLista(lista, i) },
@@ -662,6 +782,7 @@ function ir(nombre, clave) {
   cerrarHoja();
   vista = { nombre, clave };
   pintar();
+  florecer();
   scrollTo(0, 0);
 }
 
@@ -1055,6 +1176,7 @@ addEventListener('keydown', (e) => {
     aviso('No se pudo abrir el almacenamiento. Sal del modo privado.', 0);
   }
   iniciarExtras();
+  mostrarBienvenida();
   pintar();
   pintarCola();
   await restaurarSesion().catch((e) => console.warn(e));
