@@ -54,17 +54,19 @@
   <section id="reproductor" aria-label="Reproduciendo ahora" inert>
     <div id="repFondo"></div>
     <div class="rep-panel">
+      <button id="companeroRep" class="companero" aria-label="Tu compañero"></button>
       <button id="cerrar" class="vidrio redondo" aria-label="Cerrar"><svg><use href="#i-abajo"/></svg></button>
       <div id="letra" aria-label="Letra"></div>
-      <div class="marco"><img id="repPortada" alt=""></div>
+      <div class="marco"><img id="repPortada" alt=""><span class="carrete a"></span><span class="carrete b"></span></div>
       <aside id="postal" hidden></aside>
       <div class="rep-texto">
         <div class="rep-botones"><button id="corazon" aria-label="Favorita" aria-pressed="false"><svg><use href="#i-corazon"/></svg></button><button id="btnMas" aria-label="Opciones de la canción"><svg><use href="#i-puntos"/></svg></button></div>
         <h2 id="repTitulo"></h2>
         <p id="repArtista"></p>
-        <span id="repCalidad" class="vidrio chip"></span>
       </div>
-      <input id="progreso" type="range" min="0" max="1000" value="0" aria-label="Posición">
+      <div id="barraViva"><svg class="vid-seca" viewBox="0 0 320 28" preserveAspectRatio="none" aria-hidden="true"><path d="M0 14 q10 -9 20 0 q10 9 20 0 q10 -9 20 0 q10 9 20 0 q10 -9 20 0 q10 9 20 0 q10 -9 20 0 q10 9 20 0 q10 -9 20 0 q10 9 20 0 q10 -9 20 0 q10 9 20 0 q10 -9 20 0 q10 9 20 0 q10 -9 20 0 q10 9 20 0" fill="none" stroke="#ffffff55" stroke-width="2.500"/><ellipse cx="14" cy="7" rx="6" ry="3.200" transform="rotate(-30 14 7)" fill="#ffffff33"/><ellipse cx="40" cy="21" rx="6" ry="3.200" transform="rotate(30 40 21)" fill="#ffffff33"/><ellipse cx="66" cy="7" rx="6" ry="3.200" transform="rotate(-30 66 7)" fill="#ffffff33"/><ellipse cx="92" cy="21" rx="6" ry="3.200" transform="rotate(30 92 21)" fill="#ffffff33"/><ellipse cx="118" cy="7" rx="6" ry="3.200" transform="rotate(-30 118 7)" fill="#ffffff33"/><ellipse cx="144" cy="21" rx="6" ry="3.200" transform="rotate(30 144 21)" fill="#ffffff33"/><ellipse cx="170" cy="7" rx="6" ry="3.200" transform="rotate(-30 170 7)" fill="#ffffff33"/><ellipse cx="196" cy="21" rx="6" ry="3.200" transform="rotate(30 196 21)" fill="#ffffff33"/><ellipse cx="222" cy="7" rx="6" ry="3.200" transform="rotate(-30 222 7)" fill="#ffffff33"/><ellipse cx="248" cy="21" rx="6" ry="3.200" transform="rotate(30 248 21)" fill="#ffffff33"/><ellipse cx="274" cy="7" rx="6" ry="3.200" transform="rotate(-30 274 7)" fill="#ffffff33"/><ellipse cx="300" cy="21" rx="6" ry="3.200" transform="rotate(30 300 21)" fill="#ffffff33"/></svg><svg class="vid-viva" viewBox="0 0 320 28" preserveAspectRatio="none" aria-hidden="true"><path d="M0 14 q10 -9 20 0 q10 9 20 0 q10 -9 20 0 q10 9 20 0 q10 -9 20 0 q10 9 20 0 q10 -9 20 0 q10 9 20 0 q10 -9 20 0 q10 9 20 0 q10 -9 20 0 q10 9 20 0 q10 -9 20 0 q10 9 20 0 q10 -9 20 0 q10 9 20 0" fill="none" stroke="#b9e08f" stroke-width="2.500"/><ellipse cx="14" cy="7" rx="6" ry="3.200" transform="rotate(-30 14 7)" fill="#9ed377"/><ellipse cx="40" cy="21" rx="6" ry="3.200" transform="rotate(30 40 21)" fill="#9ed377"/><ellipse cx="66" cy="7" rx="6" ry="3.200" transform="rotate(-30 66 7)" fill="#9ed377"/><ellipse cx="92" cy="21" rx="6" ry="3.200" transform="rotate(30 92 21)" fill="#9ed377"/><ellipse cx="118" cy="7" rx="6" ry="3.200" transform="rotate(-30 118 7)" fill="#9ed377"/><ellipse cx="144" cy="21" rx="6" ry="3.200" transform="rotate(30 144 21)" fill="#9ed377"/><ellipse cx="170" cy="7" rx="6" ry="3.200" transform="rotate(-30 170 7)" fill="#9ed377"/><ellipse cx="196" cy="21" rx="6" ry="3.200" transform="rotate(30 196 21)" fill="#9ed377"/><ellipse cx="222" cy="7" rx="6" ry="3.200" transform="rotate(-30 222 7)" fill="#9ed377"/><ellipse cx="248" cy="21" rx="6" ry="3.200" transform="rotate(30 248 21)" fill="#9ed377"/><ellipse cx="274" cy="7" rx="6" ry="3.200" transform="rotate(-30 274 7)" fill="#9ed377"/><ellipse cx="300" cy="21" rx="6" ry="3.200" transform="rotate(30 300 21)" fill="#9ed377"/></svg>
+        <input id="progreso" type="range" min="0" max="1000" value="0" aria-label="Posición">
+      </div>
       <div class="tiempos"><span id="tActual">0:00</span><span id="tTotal">0:00</span></div>
       <div class="controles">
         <button id="aleatorio" aria-label="Aleatorio" aria-pressed="false"><svg><use href="#i-azar"/></svg></button>
@@ -90,11 +92,13 @@
   <div id="hoja" hidden><div id="hojaPanel" class="vidrio" role="dialog" aria-modal="true"></div></div>
   <input id="inRespaldo" type="file" accept=".json,application/json" hidden>
   <input id="inFoto" type="file" accept="image/*" hidden>
+  <button id="companero" class="companero" aria-label="Tu compañero"></button>
   <div id="aviso" class="vidrio" role="status" hidden></div>
 
   <input id="inArchivos" type="file" accept=".flac,.mp3,audio/flac,audio/x-flac,audio/mpeg" multiple hidden>
   <input id="inCarpeta" type="file" webkitdirectory multiple hidden>
   <audio id="audio" preload="metadata"></audio>
+  <audio id="ambiente" loop></audio>
 
   <svg xmlns="http://www.w3.org/2000/svg" style="display:none">
     <symbol id="i-mas" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></symbol>
