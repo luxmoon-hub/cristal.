@@ -172,10 +172,7 @@ public class MainActivity extends Activity {
     @Override
     @SuppressWarnings("deprecation")
     public void onBackPressed() {
-        web.evaluateJavascript(
-                "(function(){if(document.getElementById('reproductor').classList.contains('abierto'))"
-                + "{abrirReproductor(false);return true}"
-                + "if(vista.nombre!=='inicio'){ir('inicio');return true}return false})()",
+        web.evaluateJavascript("window.atras ? atras() : false",
                 usado -> { if (!"true".equals(usado)) moveTaskToBack(true); });
     }
 

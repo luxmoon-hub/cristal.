@@ -1,9 +1,9 @@
 <!doctype html>
-<html lang="es">
+<html lang="es" data-tema="jardin">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <meta name="theme-color" content="#0a0a0a">
+  <meta name="theme-color" content="#1f3a2e">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <title>Cristal</title>
@@ -13,6 +13,7 @@
 </head>
 <body>
   <div id="fondo" aria-hidden="true"></div>
+  <div id="magia" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
 
   <nav id="nav" class="vidrio">
     <div class="marca">Cristal</div>
@@ -20,6 +21,7 @@
     <button data-vista="albumes"><svg><use href="#i-album"/></svg><span>Álbumes</span></button>
     <button data-vista="artistas"><svg><use href="#i-artista"/></svg><span>Artistas</span></button>
     <button data-vista="canciones"><svg><use href="#i-nota"/></svg><span>Canciones</span></button>
+    <button data-vista="listas"><svg><use href="#i-corazon"/></svg><span>Listas</span></button>
     <button data-vista="buscar"><svg><use href="#i-buscar"/></svg><span>Buscar</span></button>
   </nav>
 
@@ -28,6 +30,7 @@
       <h1 id="titulo">Inicio</h1>
       <div class="acciones">
         <button id="btnBuscar" class="vidrio redondo" aria-label="Buscar música en el teléfono" title="Buscar música en el teléfono" hidden><svg><use href="#i-refrescar"/></svg></button>
+        <button id="btnAjustes" class="vidrio redondo" aria-label="Ajustes" title="Ajustes"><svg><use href="#i-ajustes"/></svg></button>
         <button id="btnArchivos" class="redondo primario" aria-label="Añadir archivos" title="Añadir archivos"><svg><use href="#i-mas"/></svg></button>
         <button id="btnCarpeta" class="vidrio redondo" aria-label="Añadir carpeta" title="Añadir carpeta"><svg><use href="#i-carpeta"/></svg></button>
       </div>
@@ -54,6 +57,7 @@
       <div id="letra" aria-label="Letra"></div>
       <div class="marco"><img id="repPortada" alt=""></div>
       <div class="rep-texto">
+        <div class="rep-botones"><button id="corazon" aria-label="Favorita" aria-pressed="false"><svg><use href="#i-corazon"/></svg></button><button id="btnMas" aria-label="Opciones de la canción"><svg><use href="#i-puntos"/></svg></button></div>
         <h2 id="repTitulo"></h2>
         <p id="repArtista"></p>
         <span id="repCalidad" class="vidrio chip"></span>
@@ -71,12 +75,17 @@
       <div class="opciones">
         <button id="btnLetra" class="opcion" aria-pressed="true"><svg><use href="#i-letra"/></svg><span>Letra</span></button>
         <button id="animar" class="opcion" aria-pressed="true"><svg><use href="#i-destello"/></svg><span>Animación</span></button>
+        <button id="btnDesfase" class="opcion"><svg><use href="#i-reloj"/></svg><span>Ajustar letra</span></button>
+        <button id="btnSueno" class="opcion"><svg><use href="#i-luna"/></svg><span>Dormir</span></button>
+        <button id="btnEQ" class="opcion"><svg><use href="#i-ajustes"/></svg><span>Sonido</span></button>
       </div>
       <h3>A continuación</h3>
       <div id="cola"></div>
     </div>
   </section>
 
+  <div id="hoja" hidden><div id="hojaPanel" class="vidrio" role="dialog" aria-modal="true"></div></div>
+  <input id="inFoto" type="file" accept="image/*" hidden>
   <div id="aviso" class="vidrio" role="status" hidden></div>
 
   <input id="inArchivos" type="file" accept=".flac,.mp3,audio/flac,audio/x-flac,audio/mpeg" multiple hidden>
@@ -90,6 +99,11 @@
     <symbol id="i-quitar" viewBox="0 0 24 24"><path d="M6 12h12" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></symbol>
     <symbol id="i-letra" viewBox="0 0 24 24"><path d="M5 4h14a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2h-8l-5 4v-4H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2zM8 9h8M8 12.5h5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></symbol>
     <symbol id="i-destello" viewBox="0 0 24 24"><path d="M11 3l2 6 6 2-6 2-2 6-2-6-6-2 6-2zM19 16v5M16.500 18.500h5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="i-corazon" viewBox="0 0 24 24"><path d="M12 20s-8-4.700-8-11a4.500 4.500 0 0 1 8-2.800A4.500 4.500 0 0 1 20 9c0 6.300-8 11-8 11z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="i-puntos" viewBox="0 0 24 24"><path d="M5 12h.01M12 12h.01M19 12h.01" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="i-reloj" viewBox="0 0 24 24"><path d="M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM12 7v5l3 2" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="i-luna" viewBox="0 0 24 24"><path d="M20 14.500A8.500 8.500 0 0 1 9.500 4 8.500 8.500 0 1 0 20 14.500z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="i-ajustes" viewBox="0 0 24 24"><path d="M4 7h10M18 7h2M4 17h4M12 17h8M16 5v4M10 15v4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></symbol>
     <symbol id="i-inicio" viewBox="0 0 24 24"><path d="M3 11 12 3l9 8v10h-6v-6H9v6H3z"/></symbol>
     <symbol id="i-album" viewBox="0 0 24 24"><path fill-rule="evenodd" d="M12 2a10 10 0 1 1 0 20 10 10 0 0 1 0-20zm0 7a3 3 0 1 0 0 6 3 3 0 0 0 0-6z"/></symbol>
     <symbol id="i-artista" viewBox="0 0 24 24"><circle cx="12" cy="7" r="5"/><path d="M3 22c0-5 4-8 9-8s9 3 9 8z"/></symbol>
