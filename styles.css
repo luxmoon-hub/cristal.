@@ -760,3 +760,110 @@ body.sonando #reproductor[data-forma="cassette"] .carrete { animation: gira 3s l
 .opciones { gap: 10px; }
 .opciones .opcion { min-width: 0; flex: 1; }
 .rep-panel h3 { margin-top: 28px; }
+
+/* ================= Diseño con carácter ================= */
+body { --hs: 340; }
+body[data-seccion="inicio"] { --hs: 340; }
+body[data-seccion="albumes"] { --hs: 36; }
+body[data-seccion="artistas"] { --hs: 268; }
+body[data-seccion="canciones"] { --hs: 150; }
+body[data-seccion="listas"] { --hs: 14; }
+body[data-seccion="buscar"] { --hs: 200; }
+/* Resplandor suave arriba: cada sección tiene su luz */
+body::after { content: ""; position: fixed; z-index: -1; left: 0; right: 0; top: 0; height: 340px; pointer-events: none;
+  background: radial-gradient(90% 100% at 50% 0, hsl(var(--hs) 85% 78% / .42), transparent 72%); transition: background .8s; }
+#titulo::after { content: ""; display: block; width: 46px; height: 4px; margin-top: 4px; border-radius: 4px;
+  background: linear-gradient(90deg, hsl(var(--hs) 75% 60%), hsl(var(--hs) 85% 80% / 0)); }
+h2.seccion { display: flex; align-items: center; gap: 12px; }
+h2.seccion::after { content: ""; flex: 1; height: 1px; background: linear-gradient(90deg, hsl(var(--hs) 55% 55% / .45), transparent); }
+
+/* Aparición escalonada al cambiar de pantalla */
+@keyframes sube { from { opacity: 0; transform: translateY(14px); } }
+#contenido.entra > * { animation: sube .55s cubic-bezier(.2, .8, .2, 1) both; }
+#contenido.entra > :nth-child(2) { animation-delay: .06s; } #contenido.entra > :nth-child(3) { animation-delay: .12s; }
+#contenido.entra > :nth-child(4) { animation-delay: .18s; } #contenido.entra > :nth-child(5) { animation-delay: .24s; }
+#contenido.entra > :nth-child(n+6) { animation-delay: .3s; }
+@media (prefers-reduced-motion: reduce) { #contenido.entra > * { animation: none; } }
+
+/* Respuesta al tacto */
+.pastilla, .mosaico, .ficha, .filtro, .duo button, .tarjeta, .carpeta > button, .j-boton { transition: transform .18s, box-shadow .25s, background .25s; }
+.pastilla:active, .mosaico:active, .ficha:active, .filtro:active, .duo button:active { transform: scale(.96); }
+
+/* Íconos en burbuja de color */
+.mosaico > svg:first-child:not(.maceta), .duo > button > svg:first-child {
+  box-sizing: content-box; width: 20px; height: 20px; padding: 9px; border-radius: 15px; flex: none;
+  background: linear-gradient(145deg, hsl(var(--hs) 85% 90%), hsl(var(--hs) 80% 78% / .85)); color: hsl(var(--hs) 50% 32%);
+  box-shadow: inset 0 1px 1px #fff, 0 4px 10px -4px hsl(var(--hs) 60% 40% / .5); }
+.duo svg { width: 20px; height: 20px; }
+.mosaico b, .duo b { font-weight: 700; letter-spacing: .005em; }
+.mosaico small, .duo small, .tarjeta small { color: var(--suave); font-size: 12px; }
+.mosaico { border-radius: 24px; }
+.mosaico.ancho { padding: 12px 16px; }
+
+/* Álbumes: como fundas apiladas */
+.rejilla { gap: 24px 18px; }
+.tarjeta:not(.redonda) img { border-radius: 18px; border: 1px solid #ffffffb0;
+  box-shadow: 7px -6px 0 -3px hsl(var(--hs) 40% 96% / .85), 14px -12px 0 -6px hsl(var(--hs) 40% 90% / .55), 0 18px 26px -14px hsl(var(--hs) 45% 22% / .6); margin: 0 12px 12px 0; width: calc(100% - 12px); }
+.tarjeta.redonda { text-align: center; }
+.tarjeta.redonda img { border: 0; box-shadow: 0 0 0 3px #ffffffd0, 0 0 0 6px hsl(var(--hs) 65% 72% / .55), 0 16px 26px -12px hsl(var(--hs) 45% 20% / .6); width: calc(100% - 12px); margin: 6px auto 16px; }
+.tarjeta b { font-weight: 700; font-size: 14px; }
+.tarjeta:active img { transform: scale(.97); }
+
+/* Canciones: letras, equalizador y fila activa */
+.letra-cab { position: sticky; top: 0; z-index: 2; margin: 14px 0 2px; padding: 4px 10px; width: fit-content; border-radius: 99px;
+  font: 400 20px/1.2 'Cristal Script', serif; color: hsl(var(--hs) 55% 28%); background: hsl(var(--hs) 80% 92% / .85);
+  -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); box-shadow: 0 2px 8px -4px #0004; }
+.fila { border-bottom: 0; border-radius: 16px; margin-bottom: 2px; transition: background .25s; }
+.fila img { border-radius: 12px; box-shadow: 0 6px 12px -6px #0006; border: 1px solid #ffffff90; }
+.fila .texto b { font-weight: 700; font-size: 14.5px; }
+.fila .texto small { font-size: 12.5px; }
+.fila .tocar > small { color: var(--suave); font-variant-numeric: tabular-nums; font-size: 12px; }
+html[data-tema] .fila.activa { background: linear-gradient(90deg, hsl(var(--hs) 85% 86% / .8), hsl(var(--hs) 85% 92% / .15)); box-shadow: inset 3px 0 0 hsl(var(--hs) 65% 55%); }
+.eq { display: none; align-items: flex-end; gap: 2px; width: 16px; height: 14px; flex: none; }
+.fila.activa .eq { display: flex; }
+.fila.activa .tocar > small { display: none; }
+.eq b { display: block !important; width: 3px; height: 100%; border-radius: 2px; background: hsl(var(--hs) 65% 48%); transform-origin: bottom; animation: eq .8s ease-in-out infinite alternate paused; }
+.eq b:nth-child(2) { animation-delay: -.3s; animation-duration: .6s; } .eq b:nth-child(3) { animation-delay: -.55s; animation-duration: .95s; }
+.sonando .eq b { animation-play-state: running; }
+@keyframes eq { from { transform: scaleY(.2); } to { transform: scaleY(1); } }
+@media (prefers-reduced-motion: reduce) { .eq b { animation: none; transform: scaleY(.7); } }
+
+/* Cabecera de álbum o artista, teñida con su portada */
+.cabecera { padding: 20px; border-radius: 32px; border: 1px solid #ffffffb0; margin-bottom: 18px;
+  background: radial-gradient(120% 90% at 0 0, hsl(var(--tono, 36) 80% 82% / .8), hsl(var(--tono, 36) 60% 94% / .45));
+  box-shadow: 0 20px 40px -24px hsl(var(--tono, 36) 50% 20% / .55), inset 0 1px 1px #fff; align-items: center; }
+.cabecera img { box-shadow: 0 22px 34px -16px hsl(var(--tono, 36) 55% 15% / .75); border: 2px solid #ffffffd0; }
+.cabecera p { font: 400 28px/1.15 'Cristal Script', serif; }
+.cabecera small { color: var(--suave); }
+.vacio-suave { text-align: center; color: var(--suave); padding: 26px 20px; border-radius: 22px; border: 1.5px dashed hsl(var(--hs) 40% 60% / .5); margin-top: 8px; }
+
+/* Mini reproductor con el color de la carátula */
+#mini { border-radius: 26px; }
+html[data-tema="jardin"] #mini { background: linear-gradient(120deg, hsl(var(--tono, 340) 85% 90% / .92), #ffffffd9 62%); border-color: #fff;
+  box-shadow: 0 14px 30px -12px hsl(var(--tono, 340) 55% 30% / .6), inset 0 1px 1px #fff; }
+#miniPortada { border-radius: 15px; box-shadow: 0 6px 12px -4px #0007; border: 1px solid #fff9; }
+#miniTitulo { font-weight: 800; letter-spacing: .04em; }
+#miniProgreso { height: 3px; border-radius: 0 3px 3px 0; background: linear-gradient(90deg, hsl(var(--tono, 340) 75% 62%), hsl(var(--tono, 340) 85% 78%)) !important; }
+
+/* Barra de navegación más fina */
+#nav { box-shadow: inset 0 1px 1px #fff, 0 16px 34px -14px #0006; }
+@media (max-width: 760px) { #nav button span { font-weight: 600; } }
+
+/* Reproductor */
+#repTitulo { font: 400 36px/1.1 'Cristal Script', serif; text-transform: none; letter-spacing: 0; text-shadow: 0 2px 16px #0006; }
+#repArtista { letter-spacing: .08em; text-transform: uppercase; font-size: 12px; opacity: .85; margin-top: 4px; }
+.rep-panel .marco { filter: drop-shadow(0 28px 34px #0007); }
+.opciones .opcion { border: 1px solid #ffffff22; background: #ffffff12; border-radius: 22px; }
+.opciones .opcion[aria-pressed="true"] { background: #ffffff33; border-color: #ffffff66; }
+.rep-panel h3 { font-size: 26px; display: flex; align-items: center; gap: 12px; }
+.rep-panel h3::after { content: ""; flex: 1; height: 1px; background: linear-gradient(90deg, #fff6, transparent); }
+
+/* Pestañas y fichas */
+.ficha, .filtro { border: 1px solid #ffffff90; }
+.ficha.elegida, .filtro.elegido { box-shadow: 0 6px 14px -6px #0006; }
+#busqueda { border: 1px solid #ffffffa0; box-shadow: inset 0 1px 2px #0002; }
+.grupo { border-radius: 28px; }
+.grupo h3 { font-size: 24px; }
+html[data-tema="jardin"] .fila { background: #ffffff70; border: 1px solid #ffffffa0; margin-bottom: 6px; box-shadow: 0 6px 14px -10px #2d5a3d66; }
+html[data-tema="jardin"] .fila:hover { background: #ffffffa0; }
+html[data-tema="jardin"] #reproductor .fila, html[data-tema="jardin"] #hoja .fila { background: #ffffff14; border-color: #ffffff1f; box-shadow: none; }

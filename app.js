@@ -239,8 +239,8 @@ async function importar(archivos) {
     }
   }
   pintar();
-  aviso(sinEspacio ? `Sin espacio: se guardaron ${nuevas} canciones`
-    : `${nuevas} canciones añadidas${errores ? `, ${errores} con error` : ''}`, 5000);
+  aviso(sinEspacio ? `Sin espacio: se guardaron ${can(nuevas)}`
+    : `${can(nuevas)} añadidas${errores ? `, ${errores} con error` : ''}`, 5000);
 }
 
 async function borrar(p) {
@@ -591,13 +591,14 @@ function mosaico(titulo, sub, nombreIcono, onclick) {
 function vistaListas(c) {
   c.append(crear('div', { className: 'mosaicos' },
     ...Object.entries(COLECCIONES).map(([k, [nombre, fn]]) =>
-      mosaico(nombre, `${fn().length} canciones`, k === 'favoritas' ? 'corazon' : k === 'top' ? 'destello' : 'reloj', () => ir('coleccion', k)))),
+      mosaico(nombre, `${can(fn().length)}`, k === 'favoritas' ? 'corazon' : k === 'top' ? 'destello' : 'reloj', () => ir('coleccion', k)))),
     crear('div', { className: 'mosaicos' },
       mosaico('Cápsula', `${Object.values(notas).flat().length} guardados`, 'capsula', () => ir('recuerdos'))),
     crear('h2', { className: 'seccion', textContent: 'Mis listas' }),
     crear('button', { className: 'pastilla primario', onclick: () => nuevaLista() }, icono('mas'), 'Nueva lista'),
-    crear('div', { className: 'mosaicos' }, ...listas.map((l) =>
-      mosaico(l.nombre, `${porIds(l.ids).length} canciones`, maceta(l), () => ir('lista', l.id)))));
+    listas.length ? crear('div', { className: 'mosaicos' }, ...listas.map((l) =>
+      mosaico(l.nombre, `${can(porIds(l.ids).length)}`, maceta(l), () => ir('lista', l.id))))
+      : crear('p', { className: 'vacio-suave', textContent: 'Aún no tienes listas. Crea una para guardar tu mezcla perfecta.' }));
 }
 function vistaColeccion(c) {
   const [nombre, fn] = COLECCIONES[vista.clave];
@@ -636,7 +637,17 @@ function vistaCanciones(c) {
       className: 'filtro vidrio' + (orden === k ? ' elegido' : ''), textContent: n,
       onclick: () => { orden = k; guardar('orden', k); pintar(); },
     }))),
-    lista(ps));
+    orden === 'titulo' || !orden ? listaConLetras(ps) : lista(ps));
+}
+function listaConLetras(ps) {
+  const caja = crear('div', {});
+  let letra = '';
+  ps.forEach((p, i) => {
+    const l = (normal(p.titulo)[0] || '#').toUpperCase().replace(/[^A-Z]/, '#');
+    if (l !== letra) { letra = l; caja.append(crear('div', { className: 'letra-cab', textContent: l })); }
+    caja.append(fila(p, ps, i));
+  });
+  return caja;
 }
 
 function iniciarExtras() {
@@ -820,7 +831,7 @@ function vistaInicio(c) {
       return [titulo('Recién brotadas'), carrusel(...rejillaAlbumes(nuevas.slice(0, 20)).children)];
     },
     listas: () => (listas.length ? [titulo('Tus listas'), crear('div', { className: 'mosaicos' }, ...listas.map((l) =>
-      mosaico(l.nombre, `${porIds(l.ids).length} canciones`, maceta(l), () => ir('lista', l.id))))] : []),
+      mosaico(l.nombre, `${can(porIds(l.ids).length)}`, maceta(l), () => ir('lista', l.id))))] : []),
   };
   c.append(...estilo.inicio.filter(([, visible]) => visible).flatMap(([k]) => secciones[k]?.() || []));
 }
@@ -1156,7 +1167,7 @@ async function abrirRespaldo(archivo) {
     const r = JSON.parse(texto);
     if (r?.app === 'cristal-jardin') return unirJardin(r);
     const faltan = await restaurarRespaldo(texto);
-    aviso(faltan ? `Restaurado. ${faltan} canciones no están en este teléfono` : 'Respaldo restaurado', 6000);
+    aviso(faltan ? `Restaurado. ${can(faltan)} no están en este teléfono` : 'Respaldo restaurado', 6000);
   } catch (e) {
     console.warn(e);
     aviso('Ese archivo no es un respaldo válido');
@@ -1833,7 +1844,7 @@ function vistaDiario(c) {
     ficha('Mes', !anualDiario, () => { anualDiario = false; pintar(); }), ficha('Año', anualDiario, () => { anualDiario = true; pintar(); })),
   crear('div', { className: 'orden' }, ficha('‹', false, () => mover(-1)), crear('span', { className: 'mes', textContent: nombre }), ficha('›', false, () => mover(1))),
   crear('section', { className: 'grupo vidrio' },
-    crear('h3', { textContent: r.total ? `${r.total} reproducciones · ${r.canciones.length} canciones` : 'Aún no hay escuchas en este periodo' }),
+    crear('h3', { textContent: r.total ? `${r.total} reproducciones · ${can(r.canciones.length)}` : 'Aún no hay escuchas en este periodo' }),
     r.artista && crear('p', { textContent: `Quien más te acompañó: ${r.artista}` })));
 
   const celda = (texto, clave, onclick) => {
@@ -1868,7 +1879,7 @@ function vistaDiario(c) {
   if (r.total) {
     c.append(crear('h2', { className: 'seccion', textContent: 'Lo que más floreció' }), lista(r.canciones.slice(0, 5)),
       crear('button', { className: 'pastilla primario personalizar', onclick: () => mostrarPostal(nombre,
-        `${r.total} reproducciones · ${r.canciones.length} canciones`, `Mi canción: ${r.canciones[0].titulo}. Mi artista: ${r.artista}.`, r.canciones.slice(0, 9)) },
+        `${r.total} reproducciones · ${can(r.canciones.length)}`, `Mi canción: ${r.canciones[0].titulo}. Mi artista: ${r.artista}.`, r.canciones.slice(0, 9)) },
       icono('destello'), 'Crear postal'));
   }
 }
@@ -1891,7 +1902,7 @@ function vistaCarpetas(c) {
   c.append(...[...grupos].sort((a, b) => nombreCarpeta(a[0]).localeCompare(nombreCarpeta(b[0]))).map(([ruta, ps]) =>
     crear('div', { className: 'carpeta vidrio' + (excluidas.has(ruta) ? ' apagada' : '') },
       crear('button', { onclick: () => (excluidas.has(ruta) ? aviso('Esta carpeta está oculta') : ir('carpeta', ruta)) },
-        icono('carpeta'), crear('span', {}, crear('b', { textContent: nombreCarpeta(ruta) }), crear('small', { textContent: `${ps.length} canciones · ${ruta}` }))),
+        icono('carpeta'), crear('span', {}, crear('b', { textContent: nombreCarpeta(ruta) }), crear('small', { textContent: `${can(ps.length)} · ${ruta}` }))),
       crear('button', { className: 'ficha', textContent: excluidas.has(ruta) ? 'Mostrar' : 'Ocultar', onclick: () => alternarCarpeta(ruta) }))));
 }
 
@@ -1917,7 +1928,7 @@ function unirJardin(r) {
   l.ids = comunes.map((p) => p.id);
   guardarListas();
   ir('lista', l.id);
-  aviso(`${comunes.length} canciones en común`, 5000);
+  aviso(`${can(comunes.length)} en común`, 5000);
 }
 
 /* ---------- Rincón mágico: la puerta a todo lo nuevo ---------- */
@@ -1970,7 +1981,7 @@ function vistaBiblioteca(c) {
         crear('div', {}, crear('b', { textContent: n }), crear('small', { textContent: t })))),
     crear('h2', { className: 'seccion', textContent: 'Revisar' }),
     ...Object.entries(REVISAR).map(([k, nombre]) => fila_(nombre,
-      r[k].length ? `${r[k].length} canciones` : 'Todo en orden', r[k].length ? 'brote' : 'destello', () => (r[k].length ? ir('revisar', k) : aviso('Nada que revisar aquí', 2000)))),
+      r[k].length ? `${can(r[k].length)}` : 'Todo en orden', r[k].length ? 'brote' : 'destello', () => (r[k].length ? ir('revisar', k) : aviso('Nada que revisar aquí', 2000)))),
     crear('h2', { className: 'seccion', textContent: 'Administrar' }),
     fila_('Carpetas', excluidas.size ? `${excluidas.size} ocultas` : 'Elegir cuáles se ven', 'carpeta', () => ir('carpetas')),
     nativo && fila_('Canciones que quitaste', ocultas ? `${ocultas} escondidas` : 'Ninguna', 'refrescar', () => {
@@ -2227,6 +2238,7 @@ function fila(p, lista, i, { numero = false, borrable = true } = {}) {
     crear('span', { className: 'texto' },
       crear('b', { textContent: p.titulo }),
       crear('small', { textContent: p.artista })),
+    crear('i', { className: 'eq', ariaHidden: 'true' }, crear('b', {}), crear('b', {}), crear('b', {})),
     crear('small', { textContent: tiempo(p.duracion) }));
   const f = crear('div', { className: 'fila' }, tocar,
     crear('button', { className: 'mas', ariaLabel: `Opciones de ${p.titulo}`, onclick: () => menuCancion(p, !borrable) }, icono('puntos')));
@@ -2249,12 +2261,17 @@ function rejillaAlbumes(items) {
 const porTitulo = () => [...pistas].sort((a, b) => a.titulo.localeCompare(b.titulo));
 const porAlbum = () => [...pistas].sort((a, b) => a.album.localeCompare(b.album) || ordenDisco(a, b));
 
+const can = (n) => (n === 1 ? '1 canción' : `${n} canciones`);
 function ir(nombre, clave) {
   cerrarHoja();
   vista = { nombre, clave };
   pintar();
   florecer();
   scrollTo(0, 0);
+  const cont = $('contenido');
+  cont.classList.remove('entra');
+  void cont.offsetWidth;
+  cont.classList.add('entra');
 }
 
 function pintar() {
@@ -2264,6 +2281,7 @@ function pintar() {
   document.querySelectorAll('#nav button').forEach((b) =>
     b.dataset.vista === seccion ? b.setAttribute('aria-current', 'page') : b.removeAttribute('aria-current'));
   $('titulo').textContent = titulos[seccion];
+  document.body.dataset.seccion = seccion;
   $('busqueda').hidden = vista.nombre !== 'buscar';
   c.replaceChildren();
   if (vista.nombre !== 'jardin') { $('mundoJardin').hidden = true; $('mundoJardin').replaceChildren(); }
@@ -2283,7 +2301,7 @@ function pintar() {
   } else if (vista.nombre === 'artistas') {
     const grupos = [...agrupar(porAlbum(), (p) => p.artistaAlbum)].sort((a, b) => a[0].localeCompare(b[0]));
     c.append(crear('div', { className: 'rejilla' }, ...grupos.map(([nombre, ps]) =>
-      tarjeta(nombre, `${ps.length} canciones`, portada(ps.find((p) => p.cover)), () => ir('artista', nombre), true))));
+      tarjeta(nombre, `${can(ps.length)}`, portada(ps.find((p) => p.cover)), () => ir('artista', nombre), true))));
   } else if (vista.nombre === 'canciones') {
     vistaCanciones(c);
   } else if (vista.nombre === 'personalizar') {
@@ -2320,11 +2338,11 @@ function pintar() {
     if (!ps.length) return ir(seccion);
     const esAlbum = vista.nombre === 'album';
     $('titulo').textContent = esAlbum ? ps[0].album : vista.clave;
-    c.append(crear('div', { className: 'cabecera' },
+    const cab = crear('div', { className: 'cabecera' },
       crear('img', { src: portada(ps.find((p) => p.cover)), alt: '' }),
       crear('div', {},
         crear('p', { textContent: esAlbum ? ps[0].artistaAlbum : 'Artista' }),
-        crear('small', { textContent: `${ps.length} canciones · ${Math.round(ps.reduce((s, p) => s + p.duracion, 0) / 60)} min` }),
+        crear('small', { textContent: `${can(ps.length)} · ${Math.round(ps.reduce((s, p) => s + p.duracion, 0) / 60)} min` }),
         crear('div', { className: 'acciones' },
           crear('button', { className: 'pastilla primario', onclick: () => reproducirLista(ps, 0) }, icono('play'), 'Reproducir'),
           crear('button', { className: 'vidrio pastilla', onclick: () => {
@@ -2332,8 +2350,9 @@ function pintar() {
             $('aleatorio').setAttribute('aria-pressed', 'true');
             reproducirLista(ps, Math.floor(Math.random() * ps.length));
           } }, icono('azar'), 'Aleatorio'),
-          crear('button', { className: 'vidrio pastilla', onclick: () => marcarAnimo(ps, `Ánimo para ${ps.length} canciones`) }, icono('brote'), 'Ánimo')))),
-      lista(ps, { numero: esAlbum }));
+          crear('button', { className: 'vidrio pastilla', onclick: () => marcarAnimo(ps, `Ánimo para ${can(ps.length)}`) }, icono('brote'), 'Ánimo'))));
+    colorDe(ps.find((x) => x.cover) || ps[0]).then((t) => cab.style.setProperty('--tono', t));
+    c.append(cab, lista(ps, { numero: esAlbum }));
   } else if (vista.nombre === 'buscar') {
     pintarBusqueda();
   }
@@ -2495,6 +2514,7 @@ async function cargar({ desde = 0, tocar = true } = {}) {
   const img = portada(p);
   $('mini').hidden = false;
   $('miniPortada').src = $('repPortada').src = img;
+  colorDe(p).then((t) => $('mini').style.setProperty('--tono', t));
   $('repFondo').style.backgroundImage = `url("${img}")`;
   $('miniTitulo').textContent = $('repTitulo').textContent = p.titulo;
   $('miniArtista').textContent = p.artista;
