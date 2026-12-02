@@ -867,3 +867,12 @@ html[data-tema="jardin"] #mini { background: linear-gradient(120deg, hsl(var(--t
 html[data-tema="jardin"] .fila { background: #ffffff70; border: 1px solid #ffffffa0; margin-bottom: 6px; box-shadow: 0 6px 14px -10px #2d5a3d66; }
 html[data-tema="jardin"] .fila:hover { background: #ffffffa0; }
 html[data-tema="jardin"] #reproductor .fila, html[data-tema="jardin"] #hoja .fila { background: #ffffff14; border-color: #ffffff1f; box-shadow: none; }
+
+/* ---------- Oído de Cristal ---------- */
+.barra-ia { width: min(80vw, 340px); height: 8px; border-radius: 8px; background: #ffffff2e; overflow: hidden; }
+.barra-ia i { display: block; height: 100%; width: 0; border-radius: 8px; background: linear-gradient(90deg, #ffb3cb, #ffe27a); transition: width .3s; }
+.grupo.ia .barra-ia { width: 100%; background: #8883; margin: 10px 0; }
+.grupo.ia p { color: var(--suave); }
+#capa.analisis .ruleta-img { width: min(46vw, 190px); border-radius: 36%; }
+#capa.analisis .fichas { justify-content: center; flex-wrap: wrap; }
+#capa.analisis .ficha { background: #ffffff1f; color: #fff; }

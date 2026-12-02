@@ -1031,6 +1031,7 @@ async function crearRespaldo() {
     conteo: mapa(conteo),
     notas: mapa(notas),
     momentos: mapa(momentos),
+    analisis: mapa(analisis),
     diario: Object.fromEntries(Object.entries(diario).map(([dia, d]) => [dia, mapa(d)])),
     arboles,
     portadas: portadasPropias, letras, desfases, ediciones,
@@ -1095,6 +1096,15 @@ async function restaurarRespaldo(texto) {
     const i = id(h);
     if (i) momentos[i] = [...new Set([...(momentos[i] || []), ...comoLista(tags).filter((t) => Object.hasOwn(ANIMOS, t))])];
   }
+  for (const [h, a] of Object.entries(objeto(r.analisis))) {
+    const i = id(h);
+    if (i && a && typeof a === 'object' && !analisis[i]) {
+      const num = (v) => (Number.isFinite(v) ? v : 0);
+      analisis[i] = { v: a.v === 2 ? 2 : 1, bpm: num(a.bpm), pulso: num(a.pulso), vol: num(a.vol), din: num(a.din), brillo: num(a.brillo), menor: num(a.menor), modo: a.modo === 'menor' ? 'menor' : 'mayor',
+        t: comoLista(a.t).filter((t) => MOODS_IA.includes(t)).slice(0, 2), ...(a.x && { x: 1 }) };
+    }
+  }
+  reclasificar();
   for (const [dia, d] of Object.entries(objeto(r.diario))) {
     if (!/^\d{4}-\d{2}-\d{2}$/.test(dia)) continue;
     for (const [h, n] of Object.entries(objeto(d))) {
@@ -1141,6 +1151,7 @@ async function restaurarRespaldo(texto) {
   guardar('conteo', conteo);
   guardar('notas', notas);
   guardar('momentos', momentos);
+  guardar('analisis', analisis);
   guardar('diario', diario);
   guardar('arboles', arboles);
   const p = r.perfil;
@@ -1457,7 +1468,7 @@ let diario = objeto(leer('diario', {}));       // { 'AAAA-MM-DD': { idCancion: v
 let arboles = Array.isArray(leer('arboles', [])) ? leer('arboles', []) : [];
 let excluidas = new Set(leer('carpetasOcultas', []));
 let apartadas = [];                            // canciones de carpetas ocultas
-const ANIMOS = { calma: 'Calma', energia: 'Energía', nostalgia: 'Nostalgia', concentracion: 'Concentración', lluvia: 'Lluvia', camino: 'Camino', estudio: 'Estudio', noche: 'Noche' };
+const ANIMOS = { energia: 'Energética', calma: 'Calmada', balada: 'Balada', triste: 'Triste', bailable: 'Bailable', nostalgia: 'Nostalgia', concentracion: 'Concentración', lluvia: 'Lluvia', camino: 'Camino', estudio: 'Estudio', noche: 'Noche' };
 const claveDia = (d = new Date()) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 const alAzar = (a) => a[Math.floor(Math.random() * a.length)];
 
@@ -1488,12 +1499,14 @@ function cerrarCapa() {
 
 /* ---------- Ánimo y momento ---------- */
 function marcarAnimo(canciones, titulo) {
-  const tiene = (k) => canciones.every((p) => momentos[p.id]?.includes(k));
+  const a = canciones.length === 1 ? analisis[canciones[0].id] : null;
+  const tiene = (k) => canciones.every((p) => etiquetasDe(p).includes(k));
   hoja(titulo,
+    a?.bpm && crear('p', { className: 'item', textContent: `Detectado: ${a.bpm} BPM · tono ${a.modo}${momentos[canciones[0].id] ? ' · corregido por ti' : ''}` }),
     ...Object.entries(ANIMOS).map(([k, n]) => item(n, () => {
       const quitar = tiene(k);
       for (const p of canciones) {
-        const actuales = new Set(momentos[p.id] || []);
+        const actuales = new Set(etiquetasDe(p));
         if (quitar) actuales.delete(k); else actuales.add(k);
         if (actuales.size) momentos[p.id] = [...actuales]; else delete momentos[p.id];
       }
@@ -1501,7 +1514,7 @@ function marcarAnimo(canciones, titulo) {
       marcarAnimo(canciones, titulo);
     }, tiene(k))));
 }
-const delAnimo = (k) => pistas.filter((p) => momentos[p.id]?.includes(k));
+const delAnimo = (k) => pistas.filter((p) => etiquetasDe(p).includes(k));
 function tocarMezcla(ps) {
   const revueltas = mezclar([...ps]);
   reproducirLista(revueltas, 0);
@@ -1943,6 +1956,7 @@ function vistaMagia(c) {
         onclick: () => (ps.length ? tocarMezcla(ps) : aviso('Marca canciones desde ⋯ → Más opciones → Ánimo, o desde un álbum', 5000)) });
     })),
     ...grupo('Para ti',
+      mosaico('Música por ánimo', 'Cristal la separa por ti', icono('destello'), () => ir('animos')),
       mosaico('Ruleta de semillas', 'Una canción al azar', icono('azar'), ruleta),
       mosaico('Diario musical', 'Calendario y tu año', icono('reloj'), () => ir('diario')),
       mosaico('Cápsula', 'Recuerdos y cartas', icono('capsula'), () => ir('recuerdos')),
@@ -1963,7 +1977,7 @@ function revisables() {
     duplicadas: [...grupos.values()].filter((g) => g.length > 1).flat(),
     sinportada: pistas.filter((x) => !x.cover),
     nunca: pistas.filter((x) => !conteo[x.id]),
-    sinanimo: pistas.filter((x) => !momentos[x.id]),
+    sinanimo: pistas.filter((x) => !etiquetasDe(x).length),
   };
 }
 const REVISAR = { duplicadas: 'Repetidas', sinportada: 'Sin portada', nunca: 'Sin escuchar', sinanimo: 'Sin ánimo' };
@@ -1999,7 +2013,270 @@ function vistaRevisar(c) {
     duplicadas: 'Tienen el mismo título y artista. Con ⋯ puedes quitar la que sobre.',
     sinportada: 'Con ⋯ → Más opciones → Cambiar portada puedes ponerles una.',
     nunca: 'Canciones que aún no has escuchado: buenas candidatas a semilla.',
-    sinanimo: 'Marca su ánimo con ⋯ → Más opciones.' }[vista.clave] }), botonesDeLista(orden_), lista(orden_));
+    sinanimo: 'Escúchalas desde Rincón → Música por ánimo, o márcalas con ⋯ → Más opciones.' }[vista.clave] }), botonesDeLista(orden_), lista(orden_));
+}
+
+/* ---------- Oído de Cristal: escucha tu música y la separa por ánimo ---------- */
+// Todo ocurre en el teléfono: se decodifica un tramo de cada canción y se miden
+// ritmo, fuerza, brillo y tonalidad. No usa internet ni envía nada a ningún sitio.
+let analisis = objeto(leer('analisis', {}));   // { idCancion: { v, bpm, vol, brillo, modo, t: ['energia', ...] } }
+const MOODS_IA = ['energia', 'calma', 'balada', 'triste', 'bailable'];
+const etiquetasDe = (p) => momentos[p.id] || analisis[p.id]?.t || [];
+
+function fft(re, im) {
+  const n = re.length;
+  for (let i = 1, j = 0; i < n; i++) {
+    let bit = n >> 1;
+    for (; j & bit; bit >>= 1) j ^= bit;
+    j ^= bit;
+    if (i < j) { [re[i], re[j]] = [re[j], re[i]]; [im[i], im[j]] = [im[j], im[i]]; }
+  }
+  for (let len = 2; len <= n; len <<= 1) {
+    const ang = -2 * Math.PI / len, wr = Math.cos(ang), wi = Math.sin(ang), medio = len >> 1;
+    for (let i = 0; i < n; i += len) {
+      let cr = 1, ci = 0;
+      for (let k = 0; k < medio; k++) {
+        const a = i + k, b = a + medio;
+        const vr = re[b] * cr - im[b] * ci, vi = re[b] * ci + im[b] * cr;
+        re[b] = re[a] - vr; im[b] = im[a] - vi; re[a] += vr; im[a] += vi;
+        const t = cr * wr - ci * wi; ci = cr * wi + ci * wr; cr = t;
+      }
+    }
+  }
+}
+const ventana = (n) => Float64Array.from({ length: n }, (_, i) => 0.5 - 0.5 * Math.cos((2 * Math.PI * i) / (n - 1)));
+const PERFIL_MAYOR = [6.35, 2.23, 3.48, 2.33, 4.38, 4.09, 2.52, 5.19, 2.39, 3.66, 2.29, 2.88];
+const PERFIL_MENOR = [6.33, 2.68, 3.52, 5.38, 2.6, 3.53, 2.54, 4.75, 3.98, 2.69, 3.34, 3.17];
+function correlacion(a, b, giro) {
+  const n = 12; let ma = 0, mb = 0;
+  for (let i = 0; i < n; i++) { ma += a[(i + giro) % n]; mb += b[i]; }
+  ma /= n; mb /= n;
+  let num = 0, da = 0, db = 0;
+  for (let i = 0; i < n; i++) { const x = a[(i + giro) % n] - ma, y = b[i] - mb; num += x * y; da += x * x; db += y * y; }
+  return da && db ? num / Math.sqrt(da * db) : 0;
+}
+
+// Mide una muestra mono: ritmo, volumen, brillo, dinámica y si suena en tono mayor o menor
+function rasgos(x, sr) {
+  const N = 1024, H = 512, n = Math.floor((x.length - N) / H);
+  if (n < 200) return null;
+  const re = new Float64Array(N), im = new Float64Array(N), hann = ventana(N);
+  const flujo = new Float32Array(n), rms = new Float32Array(n), previo = new Float32Array(N / 2);
+  let centroide = 0, activos = 0;
+  for (let t = 0; t < n; t++) {
+    let s = 0;
+    for (let i = 0; i < N; i++) { const v = x[t * H + i]; s += v * v; re[i] = v * hann[i]; im[i] = 0; }
+    rms[t] = Math.sqrt(s / N);
+    fft(re, im);
+    let f = 0, num = 0, den = 0;
+    for (let k = 1; k < N / 2; k++) {
+      const m = Math.hypot(re[k], im[k]), l = Math.log1p(m * 10);
+      f += Math.max(0, l - previo[k]); previo[k] = l; num += k * m; den += m;
+    }
+    flujo[t] = f;
+    if (den > 0 && rms[t] > 0.004) { centroide += (num / den) * sr / N; activos++; }
+  }
+  // Tempo: autocorrelación del flujo espectral, con preferencia por ritmos comunes
+  const fps = sr / H;
+  let media = 0; for (const v of flujo) media += v; media /= n;
+  const e = flujo.map((v) => v - media);
+  let ac0 = 0; for (const v of e) ac0 += v * v; ac0 /= n;
+  const minLag = Math.round(fps * 60 / 200), maxLag = Math.round(fps * 60 / 50);
+  const ac = new Float64Array(maxLag * 2 + 2);
+  for (let lag = minLag; lag <= Math.min(maxLag * 2 + 1, n - 10); lag++) {
+    let s = 0; for (let i = 0; i + lag < n; i++) s += e[i] * e[i + lag];
+    ac[lag] = ac0 ? s / (n - lag) / ac0 : 0;
+  }
+  let mejor = 0, bpm = 0, pulso = 0;
+  for (let lag = minLag; lag <= maxLag; lag++) {
+    const b = 60 * fps / lag;
+    const punt = (ac[lag] + 0.5 * ac[lag * 2]) * Math.exp(-0.5 * (Math.log2(b / 115) / 0.9) ** 2);
+    if (punt > mejor) { mejor = punt; bpm = b; pulso = ac[lag]; }
+  }
+  // Volumen medio y cuánto cambia
+  let suma = 0; for (const v of rms) suma += v;
+  const vol = 20 * Math.log10(Math.max(suma / n, 1e-5));
+  const dbs = Array.from(rms).filter((v) => v > 0.002).map((v) => 20 * Math.log10(v));
+  const mdb = dbs.reduce((a, b) => a + b, 0) / Math.max(dbs.length, 1);
+  const dinamica = Math.sqrt(dbs.reduce((a, b) => a + (b - mdb) ** 2, 0) / Math.max(dbs.length, 1));
+  // Tonalidad: perfil de notas contra plantillas mayor y menor
+  const N2 = 4096, r2 = new Float64Array(N2), i2 = new Float64Array(N2), h2 = ventana(N2), croma = new Float64Array(12);
+  for (let ini = 0; ini + N2 <= x.length; ini += 8192) {
+    for (let i = 0; i < N2; i++) { r2[i] = x[ini + i] * h2[i]; i2[i] = 0; }
+    fft(r2, i2);
+    for (let k = Math.ceil(65 * N2 / sr); k < Math.floor(2000 * N2 / sr); k++) {
+      const f = k * sr / N2, clase = ((Math.round(12 * Math.log2(f / 440)) + 69) % 12 + 12) % 12;
+      croma[clase] += Math.log1p(Math.hypot(r2[k], i2[k]) * 10);
+    }
+  }
+  let rMayor = -1, rMenor = -1;
+  for (let g = 0; g < 12; g++) { rMayor = Math.max(rMayor, correlacion(croma, PERFIL_MAYOR, g)); rMenor = Math.max(rMenor, correlacion(croma, PERFIL_MENOR, g)); }
+  return { bpm, pulso, vol, dinamica, brillo: activos ? centroide / activos : 0, menor: rMenor - rMayor };
+}
+
+const acotar = (v) => Math.max(0, Math.min(1, v));
+function clasificar(r) {
+  const tempo = acotar((r.bpm - 70) / 70), lento = acotar((115 - r.bpm) / 50);
+  const fuerte = acotar((r.vol + 30) / 16), brillante = acotar((r.brillo - 1200) / 2600), pulso = acotar(r.pulso / 0.45);
+  const menor = acotar(0.5 + r.menor * 3.5);
+  const bailable = acotar(1 - Math.abs(r.bpm - 118) / 32);
+  const puntos = {
+    energia: 0.36 * fuerte + 0.24 * tempo + 0.24 * brillante + 0.16 * pulso,
+    calma: 0.4 * (1 - fuerte) + 0.3 * (1 - brillante) + 0.2 * (1 - pulso) + 0.1 * (1 - tempo),
+    triste: 0.36 * menor + 0.24 * lento + 0.2 * (1 - brillante) + 0.2 * (1 - fuerte),
+    balada: 0.4 * lento + 0.3 * (1 - Math.abs(fuerte - 0.5) * 2) + 0.3 * (1 - 0.7 * brillante),
+    bailable: 0.4 * bailable + 0.3 * pulso + 0.3 * (0.5 * fuerte + 0.5 * brillante),
+  };
+  const orden_ = Object.entries(puntos).sort((a, b) => b[1] - a[1]);
+  const etiquetas = [orden_[0][0]];
+  for (const [k, v] of orden_.slice(1, 3)) {
+    const choca = (k === 'calma' && etiquetas.includes('energia')) || (k === 'energia' && etiquetas.includes('calma'));
+    if (!choca && etiquetas.length < 2 && v >= Math.max(0.58, orden_[0][1] - 0.06)) etiquetas.push(k);
+  }
+  return etiquetas;
+}
+
+// Lee el principio del archivo (suficiente para unos 40 s) y lo convierte en una muestra mono
+async function muestraDe(p) {
+  const trozo = 9e6;
+  let datos = null;
+  if (p.mediaId == null) {
+    const b = await transaccion('readonly', (_, au) => au.get(p.id));
+    datos = b && (await b.slice(0, trozo).arrayBuffer());
+  } else {
+    const r = await fetch(`media/${p.mediaId}?ini=0&len=${trozo}`);
+    datos = r.ok ? await r.arrayBuffer() : null;
+  }
+  if (!datos) return null;
+  const SR = 22050;
+  const decodificar = (d) => new OfflineAudioContext(1, SR, SR).decodeAudioData(d);
+  let buf;
+  try { buf = await decodificar(datos.slice(0)); }
+  catch {
+    // Un archivo cortado puede no decodificarse: se intenta con el completo si no es enorme
+    const completo = await obtenerAudio(p);
+    if (!completo || completo.size > 90e6) throw new Error('no se pudo decodificar');
+    buf = await decodificar(await completo.arrayBuffer());
+  }
+  const canales = Array.from({ length: buf.numberOfChannels }, (_, i) => buf.getChannelData(i));
+  const largo = buf.length, ini = largo > SR * 50 ? SR * 15 : largo > SR * 25 ? SR * 5 : 0;
+  const fin = Math.min(largo, ini + SR * 30);
+  const mono = new Float32Array(fin - ini);
+  for (let i = 0; i < mono.length; i++) { let s = 0; for (const c of canales) s += c[ini + i]; mono[i] = s / canales.length; }
+  return mono;
+}
+async function analizarPista(p) {
+  const mono = await muestraDe(p);
+  const r = mono && rasgos(mono, 22050);
+  if (!r) return { v: 1, t: [], x: 1 };
+  return { v: 2, bpm: Math.round(r.bpm), pulso: +r.pulso.toFixed(3), vol: Math.round(r.vol), din: +r.dinamica.toFixed(1), brillo: Math.round(r.brillo),
+    menor: +r.menor.toFixed(3), modo: r.menor > 0.02 ? 'menor' : 'mayor', t: clasificar(r) };
+}
+// Con varias canciones, cada una se compara con el resto de TU biblioteca:
+// así no depende de cómo estén masterizadas y todos los grupos quedan equilibrados
+function reclasificar() {
+  const ids = Object.keys(analisis).filter((i) => analisis[i].v === 2 && !analisis[i].x);
+  if (ids.length < 12) return;
+  const rango = (clave) => {
+    const orden_ = [...ids].sort((a, b) => analisis[a][clave] - analisis[b][clave]);
+    const m = new Map(orden_.map((i, k) => [i, k / (orden_.length - 1)]));
+    return (i) => m.get(i);
+  };
+  const vol = rango('vol'), brillo = rango('brillo'), pulso = rango('pulso'), tempo = rango('bpm');
+  const puntos = {};
+  for (const i of ids) {
+    const a = analisis[i], fuerte = vol(i), brillante = brillo(i), pul = pulso(i), tem = tempo(i);
+    const lento = acotar((115 - a.bpm) / 50), menor = acotar(0.5 + a.menor * 3.5), baila = acotar(1 - Math.abs(a.bpm - 118) / 32);
+    puntos[i] = {
+      energia: 0.36 * fuerte + 0.24 * tem + 0.24 * brillante + 0.16 * pul,
+      calma: 0.4 * (1 - fuerte) + 0.3 * (1 - brillante) + 0.2 * (1 - pul) + 0.1 * (1 - tem),
+      triste: 0.36 * menor + 0.24 * lento + 0.2 * (1 - brillante) + 0.2 * (1 - fuerte),
+      balada: 0.4 * lento + 0.3 * (1 - Math.abs(fuerte - 0.5) * 2) + 0.3 * (1 - 0.7 * brillante),
+      bailable: 0.4 * baila + 0.3 * pul + 0.3 * (0.5 * fuerte + 0.5 * brillante),
+    };
+  }
+  const pos = {};
+  for (const k of MOODS_IA) {
+    const orden_ = [...ids].sort((a, b) => puntos[a][k] - puntos[b][k]);
+    orden_.forEach((i, n) => ((pos[i] ||= {})[k] = n / (orden_.length - 1)));
+  }
+  for (const i of ids) {
+    const lista_ = Object.entries(pos[i]).sort((a, b) => b[1] - a[1]);
+    const t = [lista_[0][0]];
+    const [k2, v2] = lista_[1];
+    const choca = (k2 === 'calma' && t[0] === 'energia') || (k2 === 'energia' && t[0] === 'calma');
+    if (!choca && v2 >= 0.75) t.push(k2);
+    analisis[i].t = t;
+  }
+  guardar('analisis', analisis);
+}
+
+let analizando = null;
+async function analizarTodo(repetir) {
+  if (analizando) return;
+  const pendientes = pistas.filter((p) => repetir || !analisis[p.id]);
+  if (!pendientes.length) return aviso('Todo está escuchado');
+  const estado = { parar: false };
+  analizando = estado;
+  const barra = crear('i'), titulo = crear('p', { textContent: 'Escuchando tu música' }), cuenta = crear('small'), actual = crear('h2', {}),
+    img = crear('img', { className: 'ruleta-img', alt: '' }), fichas = crear('div', { className: 'fichas' });
+  const conteos = Object.fromEntries(MOODS_IA.map((k) => [k, 0]));
+  let hechas = 0, fallos = 0;
+  const pintarFichas = () => fichas.replaceChildren(...MOODS_IA.map((k) => crear('span', { className: 'ficha', textContent: `${ANIMOS[k]} ${conteos[k]}` })));
+  pintarFichas();
+  abrirCapa('analisis', () => { estado.parar = true; analizando = null; guardar('analisis', analisis); pintar(); },
+    titulo, crear('div', { className: 'barra-ia' }, barra), cuenta, img, actual, fichas,
+    crear('small', { textContent: 'Puedes cerrar cuando quieras: al volver, continúa donde se quedó.' }));
+  for (const p of pendientes) {
+    if (estado.parar) return;
+    img.src = portada(p);
+    actual.textContent = p.titulo;
+    try { analisis[p.id] = await analizarPista(p); } catch (e) { console.warn(e); analisis[p.id] = { v: 1, t: [], x: 1 }; }
+    if (analisis[p.id].x) fallos++;
+    analisis[p.id].t.forEach((k) => (conteos[k] += 1));
+    hechas++;
+    barra.style.width = `${(hechas / pendientes.length) * 100}%`;
+    cuenta.textContent = `${hechas} de ${pendientes.length}`;
+    pintarFichas();
+    if (hechas % 10 === 0) guardar('analisis', analisis);
+    await new Promise((r) => setTimeout(r, 0));
+  }
+  reclasificar();
+  MOODS_IA.forEach((k) => (conteos[k] = 0));
+  pendientes.forEach((p) => analisis[p.id]?.t.forEach((k) => (conteos[k] += 1)));
+  pintarFichas();
+  guardar('analisis', analisis);
+  analizando = null;
+  titulo.textContent = '¡Listo!';
+  actual.textContent = fallos ? `${fallos} canciones no se pudieron escuchar` : 'Tu música ya está separada por ánimo';
+  alCerrarCapa = () => pintar();
+  $('capa').append(crear('button', { className: 'pastilla primario', textContent: 'Ver mi música por ánimo', onclick: () => { cerrarCapa(); ir('animos'); } }));
+}
+
+function vistaAnimos(c) {
+  $('titulo').textContent = 'Por ánimo';
+  const hechas = pistas.filter((p) => analisis[p.id] && !analisis[p.id].x).length, faltan = pistas.filter((p) => !analisis[p.id]).length;
+  const prog = crear('div', { className: 'barra-ia' }, crear('i'));
+  prog.firstChild.style.width = `${pistas.length ? (hechas / pistas.length) * 100 : 0}%`;
+  c.append(crear('section', { className: 'grupo vidrio ia' },
+    crear('h3', { textContent: 'Oído de Cristal' }),
+    crear('p', { textContent: hechas ? `${hechas} de ${pistas.length} canciones escuchadas` : 'Cristal escucha tus canciones y las separa por ánimo: energética, calmada, balada, triste y bailable. Ocurre en tu teléfono, sin internet.' }),
+    hechas ? prog : null,
+    crear('div', { className: 'acciones' },
+      crear('button', { className: 'pastilla primario', onclick: () => analizarTodo(false) }, icono('destello'), faltan ? (hechas ? `Escuchar ${faltan} nuevas` : 'Empezar') : 'Todo escuchado'),
+      hechas ? crear('button', { className: 'vidrio pastilla', onclick: () => hoja('Volver a escuchar todo', crear('p', { className: 'item', textContent: 'Tarda unos minutos y reemplaza lo detectado. Tus correcciones manuales se conservan.' }), item('Empezar de nuevo', hacer(() => analizarTodo(true)), true)) }, icono('refrescar'), 'Repetir') : null)));
+  const claves = [...new Set([...MOODS_IA, ...Object.keys(ANIMOS).filter((k) => delAnimo(k).length)])];
+  c.append(crear('div', { className: 'mosaicos amplios' }, ...claves.map((k) => {
+    const n = delAnimo(k).length;
+    return mosaico(ANIMOS[k], n ? can(n) : 'Sin canciones', { energia: 'destello', calma: 'luna', balada: 'corazon', triste: 'brote', bailable: 'azar' }[k] || 'nota', () => (n ? ir('animo', k) : aviso('Aún no hay canciones aquí', 2000)));
+  })));
+  if (hechas) c.append(crear('p', { className: 'nota', textContent: 'Es una estimación a partir del sonido (ritmo, fuerza, brillo y tonalidad). Si una canción quedó mal, corrígela desde ⋯ → Más opciones → Ánimo y momento.' }));
+}
+function vistaAnimo(c) {
+  const ps = delAnimo(vista.clave).sort((a, b) => a.titulo.localeCompare(b.titulo));
+  $('titulo').textContent = ANIMOS[vista.clave] || 'Ánimo';
+  if (!ps.length) return ir('animos');
+  c.append(botonesDeLista(ps), lista(ps));
 }
 
 /* ---------- Almacén amplio (IndexedDB) para datos que crecen ---------- */
@@ -2029,11 +2306,11 @@ async function transferir(vieja, nueva) {
   if (favoritas.delete(de)) favoritas.add(a);
   listas.forEach((l) => (l.ids = cambiar(l.ids)));
   historial = cambiar(historial);
-  [conteo, notas, estilo.flores, momentos].forEach(mover);
+  [conteo, notas, estilo.flores, momentos, analisis].forEach(mover);
   Object.values(diario).forEach(mover);
   guardar('favoritas', [...favoritas]); guardarListas(); guardar('historial', historial);
   guardar('conteo', conteo); guardar('notas', notas); guardar('estilo', estilo);
-  guardar('momentos', momentos); guardar('diario', diario);
+  guardar('momentos', momentos); guardar('diario', diario); guardar('analisis', analisis);
   const desfase = leer(`desfase|${de}`, 0);
   if (desfase) guardar(`desfase|${a}`, desfase);
   const letra = await letraGuardada(de);
@@ -2277,7 +2554,7 @@ function ir(nombre, clave) {
 function pintar() {
   const c = $('contenido');
   const titulos = { inicio: 'Inicio', albumes: 'Álbumes', artistas: 'Artistas', canciones: 'Canciones', listas: 'Listas', buscar: 'Buscar' };
-  const seccion = { album: 'albumes', artista: 'artistas', coleccion: 'listas', lista: 'listas', jardin: 'inicio', recuerdos: 'listas', personalizar: 'inicio', magia: 'inicio', biblioteca: 'inicio', revisar: 'inicio', diario: 'inicio', carpetas: 'inicio', carpeta: 'inicio' }[vista.nombre] || vista.nombre;
+  const seccion = { album: 'albumes', artista: 'artistas', coleccion: 'listas', lista: 'listas', jardin: 'inicio', recuerdos: 'listas', personalizar: 'inicio', magia: 'inicio', animos: 'inicio', animo: 'inicio', biblioteca: 'inicio', revisar: 'inicio', diario: 'inicio', carpetas: 'inicio', carpeta: 'inicio' }[vista.nombre] || vista.nombre;
   document.querySelectorAll('#nav button').forEach((b) =>
     b.dataset.vista === seccion ? b.setAttribute('aria-current', 'page') : b.removeAttribute('aria-current'));
   $('titulo').textContent = titulos[seccion];
@@ -2310,6 +2587,10 @@ function pintar() {
     pintarJardin();
   } else if (vista.nombre === 'magia') {
     vistaMagia(c);
+  } else if (vista.nombre === 'animos') {
+    vistaAnimos(c);
+  } else if (vista.nombre === 'animo') {
+    vistaAnimo(c);
   } else if (vista.nombre === 'biblioteca') {
     vistaBiblioteca(c);
   } else if (vista.nombre === 'revisar') {
