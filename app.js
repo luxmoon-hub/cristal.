@@ -302,14 +302,34 @@ function pintarCorazon() {
 /* ---------- Hoja de opciones ---------- */
 function cerrarHoja() { $('hoja').hidden = true; }
 function hoja(titulo, ...hijos) {
-  $('hojaPanel').replaceChildren(crear('h3', { textContent: titulo }), ...hijos.filter(Boolean),
+  const kids = [];
+  let grupo = null;
+  for (const h of hijos.filter(Boolean)) {
+    if (h.classList && h.classList.contains('item') && !h.classList.contains('cancelar')) {
+      if (!grupo) kids.push((grupo = crear('div', { className: 'grupo' })));
+      grupo.append(h);
+    } else { grupo = null; kids.push(h); }
+  }
+  $('hojaPanel').replaceChildren(crear('span', { className: 'asa' }), crear('h3', { textContent: titulo }), ...kids,
     crear('button', { className: 'item cancelar', textContent: 'Cerrar', onclick: cerrarHoja }));
   $('hoja').hidden = false;
   $('hojaPanel').scrollTop = 0;
 }
-const item = (texto, onclick, marcado) => crear('button', {
-  className: 'item' + (marcado ? ' marcado' : ''), textContent: texto, onclick,
-});
+const ICONOS_ITEM = [[/^(‹|volver)/i, 'ant'], [/perfil|nombre|datos/i, 'artista'], [/person|estilo|tema|color/i, 'destello'],
+  [/biblioteca|carpeta/i, 'carpeta'], [/m[aá]gic|jard[ií]n|recuerdo/i, 'brote'], [/sonido|ecualiz|volumen/i, 'ajustes'],
+  [/transici/i, 'refrescar'], [/copia|respaldo/i, 'capsula'], [/tel[eé]fono|buscar|escanear/i, 'buscar'],
+  [/letra|karaoke/i, 'letra'], [/favorit|coraz/i, 'corazon'], [/dormir|noche|sue[nñ]o/i, 'luna'], [/historial|reloj|temporiz/i, 'reloj'],
+  [/lista|cola|siguiente|continuaci/i, 'nota'], [/album|álbum/i, 'album'], [/artista/i, 'artista'], [/quitar|eliminar|borrar|ocultar/i, 'quitar'],
+  [/a[nñ]adir|agregar|nueva|crear/i, 'mas'], [/reproducir|play|aleator/i, 'play']];
+const item = (texto, onclick, marcado) => {
+  const volver = /^‹/.test(texto);
+  const ic = (ICONOS_ITEM.find(([r]) => r.test(texto)) || [])[1];
+  const b = crear('button', { className: 'item' + (marcado ? ' marcado' : '') + (volver ? ' volver' : ''), onclick });
+  if (ic) b.append(crear('span', { className: 'it-ic' }, icono(ic)));
+  b.append(crear('span', { className: 'it-tx', textContent: volver ? texto.replace(/^‹\s*/, '') : texto }));
+  if (!volver) b.append(crear('span', { className: marcado ? 'it-ok' : 'it-flecha', textContent: marcado ? '✓' : '›' }));
+  return b;
+};
 const hacer = (fn) => () => { cerrarHoja(); fn(); };
 function pedirNombre(titulo, inicial, listo) {
   const campo = crear('input', { className: 'campo', value: inicial, maxLength: 60, placeholder: 'Nombre' });
@@ -1250,27 +1270,152 @@ function elegir(clave, valor) {
 }
 
 /* --- Compañero (dibujos propios) --- */
-function dibujoCompanero(tipo) {
-  const o = (cx, cy, rx, ry, fill) => svg('ellipse', { cx, cy, rx, ry, fill });
-  const trazo = (d, fill, stroke = 'none') => svg('path', { d, fill, stroke, 'stroke-width': 3, 'stroke-linecap': 'round' });
-  const cara = [o(30, 40, 3, 4, '#2c2c3a'), o(50, 40, 3, 4, '#2c2c3a'), o(23, 48, 5, 3, '#ff9fb2'), o(57, 48, 5, 3, '#ff9fb2'),
-    trazo('M35 49q5 5 10 0', 'none', '#2c2c3a')];
-  const partes = {
-    gato: [trazo('M62 66q18 0 12-22', 'none', '#f3b27a'), o(40, 62, 22, 16, '#f8c596'), trazo('M17 32 18 6l20 14zM63 32 62 6 42 20z', '#f3b27a'), o(40, 40, 27, 23, '#f8c596'), ...cara],
-    conejo: [o(28, 16, 8, 22, '#fbf4f6'), o(52, 16, 8, 22, '#fbf4f6'), o(28, 17, 3, 15, '#ffc1cf'), o(52, 17, 3, 15, '#ffc1cf'), o(40, 62, 21, 16, '#f3e9ee'), o(40, 42, 26, 22, '#fbf4f6'), ...cara],
-    espiritu: [o(40, 44, 34, 34, '#d9ffe955'), trazo('M40 14C14 20 16 50 20 74q6-9 11 0 5-9 9 0 5-9 9 0 5-9 11 0c4-24 6-54-20-60z', '#dcfbe9'), trazo('M40 15q-2-14 16-13-2 14-16 13z', '#8fcf7a'), ...cara],
-  };
-  return svg('svg', { viewBox: '0 0 80 80', 'aria-hidden': 'true' }, ...(partes[tipo] || []));
+const svgDesdeTexto = (t) => document.importNode(new DOMParser().parseFromString(t, 'image/svg+xml').documentElement, true);
+// Compañeros ilustrados: cada uno con pelaje en degradado, sombras, brillo en los ojos y animaciones propias
+function dibujoCompanero(tipo, u = 'a') {
+  const X = 'xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 140" aria-hidden="true"';
+  const corazon = '<g class="c-corazon"><path d="M100 22c-3-7-14-4-9 5l9 9 9-9c5-9-6-12-9-5z" fill="#ff6f91" stroke="#fff" stroke-width="1.2"/></g>';
+  const bigotes = (c) => `<g stroke="${c}" stroke-width="1" stroke-linecap="round" fill="none" opacity=".6"><path d="M42 66L20 61M42 69L19 70M43 72L23 78"/><path d="M78 66L100 61M78 69L101 70M77 72L97 78"/></g>`;
+  const mejillas = (y, c) => `<ellipse cx="31" cy="${y}" rx="7" ry="4" fill="${c}" opacity=".42"/><ellipse cx="89" cy="${y}" rx="7" ry="4" fill="${c}" opacity=".42"/>`;
+  const felizOjos = (y) => `<g class="c-feliz" fill="none" stroke="#3b2418" stroke-width="2.6" stroke-linecap="round"><path d="M34 ${y}Q42 ${y - 9} 50 ${y}"/><path d="M70 ${y}Q78 ${y - 9} 86 ${y}"/></g>`;
+  if (tipo === 'gato') return svgDesdeTexto(`<svg ${X}><defs>
+    <linearGradient id="pe${u}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffcd96"/><stop offset="1" stop-color="#ee9650"/></linearGradient>
+    <radialGradient id="ca${u}" cx=".5" cy=".3" r=".75"><stop offset="0" stop-color="#ffdcb4"/><stop offset="1" stop-color="#f09f58"/></radialGradient>
+    <linearGradient id="vi${u}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff8ea"/><stop offset="1" stop-color="#ffe1bb"/></linearGradient>
+    <radialGradient id="ir${u}" cx=".5" cy=".3" r=".85"><stop offset="0" stop-color="#d3f99f"/><stop offset=".6" stop-color="#6cc267"/><stop offset="1" stop-color="#2f8650"/></radialGradient>
+    <radialGradient id="so${u}"><stop offset="0" stop-color="#2a1a10" stop-opacity=".38"/><stop offset="1" stop-color="#2a1a10" stop-opacity="0"/></radialGradient></defs>
+    <ellipse cx="60" cy="134" rx="40" ry="7" fill="url(#so${u})"/>
+    <g class="c-cola"><path d="M84 121C113 125 121 96 104 82" fill="none" stroke="#c9722f" stroke-width="13" stroke-linecap="round"/><path d="M84 121C113 125 121 96 104 82" fill="none" stroke="url(#pe${u})" stroke-width="10.500" stroke-linecap="round"/><path d="M90 122C112 121 117 100 107 86" fill="none" stroke="#b9621f" stroke-width="10" stroke-dasharray="3 8" opacity=".45"/><circle cx="104" cy="82" r="5.600" fill="#fff3df"/></g>
+    <g class="c-cuerpo"><path d="M60 66C34 66 24 92 28 116C30 129 44 136 60 136C76 136 90 129 92 116C96 92 86 66 60 66Z" fill="url(#pe${u})" stroke="#b9621f" stroke-opacity=".3" stroke-width="1"/>
+      <path d="M30 92q7 2 10 8M29 104q8 1 12 7M31 117q6 0 10 4M90 92q-7 2-10 8M91 104q-8 1-12 7M89 117q-6 0-10 4" stroke="#c9722f" stroke-width="3" stroke-linecap="round" fill="none" opacity=".5"/>
+      <path d="M60 80C48 80 41 97 43 116C44 126 52 133 60 133C68 133 76 126 77 116C79 97 72 80 60 80Z" fill="url(#vi${u})"/>
+      <rect x="40" y="106" width="15" height="26" rx="7.500" fill="url(#vi${u})" stroke="#b9621f" stroke-opacity=".25"/><rect x="65" y="106" width="15" height="26" rx="7.500" fill="url(#vi${u})" stroke="#b9621f" stroke-opacity=".25"/>
+      <ellipse cx="47.500" cy="132" rx="10" ry="5.600" fill="#fff3df" stroke="#b9621f" stroke-opacity=".3"/><ellipse cx="72.500" cy="132" rx="10" ry="5.600" fill="#fff3df" stroke="#b9621f" stroke-opacity=".3"/>
+      <path d="M44 130v3M48 130.500v3M51.500 130v3M68.500 130v3M72.500 130.500v3M76 130v3" stroke="#c9722f" stroke-width="1" stroke-linecap="round" opacity=".6"/></g>
+    <g class="c-cabeza"><g class="c-oreja-i"><path d="M26 48L21 13Q21 6 28 9L53 28Z" fill="url(#pe${u})" stroke="#b9621f" stroke-opacity=".35"/><path d="M30 39L28 20L45 30Z" fill="#f48fa5"/><path d="M30 39L28 20L36 24Z" fill="#fff" opacity=".25"/></g>
+      <g class="c-oreja-d"><path d="M94 48L99 13Q99 6 92 9L67 28Z" fill="url(#pe${u})" stroke="#b9621f" stroke-opacity=".35"/><path d="M90 39L92 20L75 30Z" fill="#f48fa5"/></g>
+      <path d="M60 24C36 24 17 38 17 56C17 74 37 85 60 85C83 85 103 74 103 56C103 38 84 24 60 24Z" fill="url(#ca${u})" stroke="#b9621f" stroke-opacity=".3"/>
+      <path d="M18 58L9 62L19 68ZM102 58L111 62L101 68Z" fill="#f09f58"/>
+      <path d="M60 28v10M51 29.500l1.800 8M69 29.500l-1.800 8" stroke="#c9722f" stroke-width="2.600" stroke-linecap="round" opacity=".7"/>
+      <ellipse cx="60" cy="68" rx="16" ry="11.500" fill="#fff3df"/>
+      <g class="c-ojo"><ellipse cx="42" cy="52" rx="8.600" ry="9.800" fill="#fffdf6" stroke="#6b3a1c" stroke-opacity=".5" stroke-width=".8"/><ellipse cx="43" cy="53" rx="6.400" ry="8" fill="url(#ir${u})"/><ellipse cx="43" cy="53" rx="3" ry="6" fill="#1b1a26"/><circle cx="40.500" cy="49" r="2.500" fill="#fff"/><circle cx="45.500" cy="57.500" r="1.200" fill="#fff" opacity=".85"/><path d="M33 46.500Q42 40 51 46.500" fill="none" stroke="#5a2f14" stroke-width="1.800" stroke-linecap="round"/></g>
+      <g class="c-ojo"><ellipse cx="78" cy="52" rx="8.600" ry="9.800" fill="#fffdf6" stroke="#6b3a1c" stroke-opacity=".5" stroke-width=".8"/><ellipse cx="77" cy="53" rx="6.400" ry="8" fill="url(#ir${u})"/><ellipse cx="77" cy="53" rx="3" ry="6" fill="#1b1a26"/><circle cx="74.500" cy="49" r="2.500" fill="#fff"/><circle cx="79.500" cy="57.500" r="1.200" fill="#fff" opacity=".85"/><path d="M69 46.500Q78 40 87 46.500" fill="none" stroke="#5a2f14" stroke-width="1.800" stroke-linecap="round"/></g>
+      ${felizOjos(53)}${mejillas(68, '#ff7f9f')}
+      <path d="M55.500 61Q60 57.500 64.500 61Q62.500 66 60 66Q57.500 66 55.500 61Z" fill="#f2849f" stroke="#c4566f" stroke-width=".6"/><path d="M60 66v3.500M60 69.500Q55 74 50.500 70.500M60 69.500Q65 74 69.500 70.500" fill="none" stroke="#8a4b3a" stroke-width="1.600" stroke-linecap="round"/>
+      ${bigotes('#7a4a2a')}</g>${corazon}</svg>`);
+  if (tipo === 'conejo') return svgDesdeTexto(`<svg ${X}><defs>
+    <linearGradient id="pe${u}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffffff"/><stop offset="1" stop-color="#eadbe4"/></linearGradient>
+    <radialGradient id="ca${u}" cx=".5" cy=".3" r=".8"><stop offset="0" stop-color="#ffffff"/><stop offset="1" stop-color="#ecdde6"/></radialGradient>
+    <linearGradient id="oi${u}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffd2de"/><stop offset="1" stop-color="#f6a3ba"/></linearGradient>
+    <radialGradient id="so${u}"><stop offset="0" stop-color="#3a2a35" stop-opacity=".32"/><stop offset="1" stop-color="#3a2a35" stop-opacity="0"/></radialGradient></defs>
+    <ellipse cx="60" cy="134" rx="42" ry="7" fill="url(#so${u})"/>
+    <g class="c-cola"><circle cx="97" cy="120" r="11" fill="url(#pe${u})" stroke="#cdb6c4" stroke-width="1"/><circle cx="92" cy="115" r="5" fill="#fff" opacity=".8"/><circle cx="101" cy="124" r="4" fill="#fff" opacity=".7"/></g>
+    <g class="c-cuerpo"><path d="M60 70C36 70 26 94 30 116C32 129 45 136 60 136C75 136 88 129 90 116C94 94 84 70 60 70Z" fill="url(#pe${u})" stroke="#cdb6c4" stroke-width="1"/>
+      <path d="M60 82C49 82 43 98 45 116C46 125 53 132 60 132C67 132 74 125 75 116C77 98 71 82 60 82Z" fill="#fff"/>
+      <ellipse cx="34" cy="132" rx="15" ry="6.500" fill="url(#pe${u})" stroke="#cdb6c4"/><ellipse cx="86" cy="132" rx="15" ry="6.500" fill="url(#pe${u})" stroke="#cdb6c4"/>
+      <rect x="42" y="106" width="14" height="26" rx="7" fill="#fff" stroke="#cdb6c4"/><rect x="64" y="106" width="14" height="26" rx="7" fill="#fff" stroke="#cdb6c4"/>
+      <path d="M46 129v3M49.500 129.500v3M68 129.500v3M71.500 129v3" stroke="#d3b8c6" stroke-width="1" stroke-linecap="round"/></g>
+    <g class="c-cabeza"><g class="c-oreja-i"><path d="M44 42C32 26 29 6 38 3C49 0 55 18 55 42Z" fill="url(#pe${u})" stroke="#cdb6c4" stroke-width="1"/><path d="M45 38C38 26 36 11 40 8C46 6 50 21 50 38Z" fill="url(#oi${u})"/></g>
+      <g class="c-oreja-d"><path d="M76 42C88 26 91 6 82 3C71 0 65 18 65 42Z" fill="url(#pe${u})" stroke="#cdb6c4" stroke-width="1"/><path d="M75 38C82 26 84 11 80 8C74 6 70 21 70 38Z" fill="url(#oi${u})"/></g>
+      <path d="M60 32C38 32 23 46 23 62C23 77 39 87 60 87C81 87 97 77 97 62C97 46 82 32 60 32Z" fill="url(#ca${u})" stroke="#cdb6c4" stroke-width="1"/>
+      <g class="c-flor-o"><g transform="translate(47 40)"><circle cx="0" cy="-4" r="3.400" fill="#ff9fbd"/><circle cx="3.800" cy="-1.200" r="3.400" fill="#ff9fbd"/><circle cx="2.400" cy="3.300" r="3.400" fill="#ff9fbd"/><circle cx="-2.400" cy="3.300" r="3.400" fill="#ff9fbd"/><circle cx="-3.800" cy="-1.200" r="3.400" fill="#ff9fbd"/><circle cx="0" cy="0" r="2.300" fill="#ffe27a"/></g></g>
+      <g class="c-ojo"><ellipse cx="44" cy="60" rx="5.600" ry="6.800" fill="#3a2735"/><ellipse cx="44" cy="60" rx="5.600" ry="6.800" fill="none" stroke="#1d121b" stroke-width=".8"/><circle cx="42.200" cy="57.200" r="2.300" fill="#fff"/><circle cx="46" cy="63" r="1.100" fill="#fff" opacity=".8"/></g>
+      <g class="c-ojo"><ellipse cx="76" cy="60" rx="5.600" ry="6.800" fill="#3a2735"/><ellipse cx="76" cy="60" rx="5.600" ry="6.800" fill="none" stroke="#1d121b" stroke-width=".8"/><circle cx="74.200" cy="57.200" r="2.300" fill="#fff"/><circle cx="78" cy="63" r="1.100" fill="#fff" opacity=".8"/></g>
+      ${felizOjos(61)}${mejillas(71, '#ff93b0')}
+      <path d="M56.500 68Q60 65 63.500 68Q62 72 60 72Q58 72 56.500 68Z" fill="#f4829f" stroke="#c4566f" stroke-width=".6"/><path d="M60 72v3M60 75Q56 79 52 76M60 75Q64 79 68 76" fill="none" stroke="#9a6b80" stroke-width="1.500" stroke-linecap="round"/>
+      <rect x="57" y="77" width="3" height="4.600" rx="1" fill="#fff" stroke="#d3b8c6" stroke-width=".7"/><rect x="60.200" y="77" width="3" height="4.600" rx="1" fill="#fff" stroke="#d3b8c6" stroke-width=".7"/>
+      ${bigotes('#a98a9a')}</g>${corazon}</svg>`);
+  // Espíritu del bosque: pequeño kodama luminoso con un brote en la cabeza
+  return svgDesdeTexto(`<svg ${X}><defs>
+    <radialGradient id="au${u}"><stop offset="0" stop-color="#e8ffe9" stop-opacity=".75"/><stop offset="1" stop-color="#e8ffe9" stop-opacity="0"/></radialGradient>
+    <linearGradient id="cu${u}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffffff"/><stop offset=".55" stop-color="#dcf8e6"/><stop offset="1" stop-color="#bfeed3" stop-opacity=".55"/></linearGradient>
+    <linearGradient id="ho${u}" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#b6ec80"/><stop offset="1" stop-color="#4aa65a"/></linearGradient></defs>
+    <circle class="c-aura" cx="60" cy="78" r="56" fill="url(#au${u})"/>
+    <g class="c-cuerpo"><g transform="translate(0 8)"><path d="M60 22C33 22 22 50 24 80C25 100 20 116 13 126Q23 121 30 129Q38 119 46 129Q53 120 60 129Q67 120 74 129Q82 119 90 129Q97 121 107 126C100 116 95 100 96 80C98 50 87 22 60 22Z" fill="url(#cu${u})" stroke="#9fd8b6" stroke-width="1" stroke-opacity=".8"/>
+      <ellipse cx="34" cy="96" rx="8" ry="5" fill="#8fcf8f" opacity=".35"/><ellipse cx="88" cy="104" rx="7" ry="4" fill="#8fcf8f" opacity=".3"/><ellipse cx="40" cy="108" rx="5" ry="3" fill="#8fcf8f" opacity=".3"/>
+      <path d="M33 58C38 36 54 30 66 34" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" opacity=".8"/>
+      <ellipse cx="22" cy="84" rx="7" ry="9" fill="url(#cu${u})" stroke="#9fd8b6" stroke-width=".8" transform="rotate(14 22 84)"/><ellipse cx="98" cy="84" rx="7" ry="9" fill="url(#cu${u})" stroke="#9fd8b6" stroke-width=".8" transform="rotate(-14 98 84)"/>
+      <g class="c-ojo"><ellipse cx="46" cy="64" rx="6.400" ry="8.400" fill="#26352f"/><circle cx="43.800" cy="60.500" r="2.700" fill="#fff"/><circle cx="48.500" cy="68" r="1.200" fill="#fff" opacity=".85"/></g>
+      <g class="c-ojo"><ellipse cx="74" cy="64" rx="6.400" ry="8.400" fill="#26352f"/><circle cx="71.800" cy="60.500" r="2.700" fill="#fff"/><circle cx="76.500" cy="68" r="1.200" fill="#fff" opacity=".85"/></g>
+      <g class="c-feliz" fill="none" stroke="#26352f" stroke-width="2.600" stroke-linecap="round"><path d="M39 66Q46 57 53 66"/><path d="M67 66Q74 57 81 66"/></g>
+      <ellipse cx="35" cy="76" rx="6.500" ry="3.800" fill="#ff9fb5" opacity=".5"/><ellipse cx="85" cy="76" rx="6.500" ry="3.800" fill="#ff9fb5" opacity=".5"/>
+      <path d="M55.500 78Q60 84 64.500 78" fill="none" stroke="#26352f" stroke-width="1.800" stroke-linecap="round"/></g></g>
+    <g class="c-brote"><path d="M60 31Q58 20 64 12" fill="none" stroke="#5bb064" stroke-width="2.600" stroke-linecap="round"/>
+      <path d="M63 14C68 3 82 3 86 10C80 18 68 19 63 14Z" fill="url(#ho${u})" stroke="#3e8f4d" stroke-width=".8"/><path d="M65 14Q74 10 83 10" stroke="#e2ffc9" stroke-width=".9" fill="none"/>
+      <path d="M59 22C52 14 42 15 38 21C43 28 54 28 59 22Z" fill="url(#ho${u})" stroke="#3e8f4d" stroke-width=".8"/><path d="M57 22Q48 20 41 21" stroke="#e2ffc9" stroke-width=".9" fill="none"/></g>
+    <circle class="c-luz l1" cx="16" cy="40" r="2.600" fill="#fff9b0"/><circle class="c-luz l2" cx="106" cy="52" r="2.200" fill="#fff9b0"/><circle class="c-luz l3" cx="100" cy="22" r="1.800" fill="#e8ffe9"/>${corazon}</svg>`);
 }
-const FRASES = ['¡Qué buena canción!', 'Tu jardín se ve precioso hoy', '¿Bailamos?', 'Me gusta escuchar contigo', 'Respira hondo y disfruta'];
+const FRASES = ['¡Qué buena canción!', 'Tu jardín se ve precioso hoy', '¿Bailamos?', 'Me gusta escuchar contigo', 'Respira hondo y disfruta', '¡Mira cuántas flores!', 'Esta me encanta'];
 function ponerCompanero() {
   for (const id of ['companero', 'companeroRep']) {
     const b = $(id);
     b.hidden = estilo.companero === 'ninguno';
-    b.replaceChildren(dibujoCompanero(estilo.companero));
-    b.onclick = () => aviso(FRASES[Math.floor(Math.random() * FRASES.length)], 2500);
+    b.dataset.tipo = estilo.companero;
+    b.replaceChildren(dibujoCompanero(estilo.companero, id));
+    b.onclick = () => {
+      const s = b.firstChild;
+      s.classList.add('feliz');
+      clearTimeout(b.calma);
+      b.calma = setTimeout(() => s.classList.remove('feliz'), 1700);
+      aviso(FRASES[Math.floor(Math.random() * FRASES.length)], 2500);
+    };
   }
 }
+
+/* ---------- Enredadera realista para la barra de progreso ---------- */
+const vidY = (x) => 20 + 7 * Math.sin(x / 23) + 3 * Math.sin(x / 8.5 + 1);
+function enredadera(ancho, viva) {
+  let sem = 11;
+  const azar = () => (sem = (sem * 16807) % 2147483647) / 2147483647;
+  const f = (n) => n.toFixed(1);
+  const alto = 40;
+  // Tallo con grosor que se afina hacia la punta
+  const sup = [], inf = [];
+  for (let x = 0; x <= ancho; x += 3) {
+    const dy = vidY(x + 3) - vidY(x), len = Math.hypot(3, dy), g = (2.9 - 1.3 * (x / ancho)) / 2;
+    sup.push(`${f(x + (-dy / len) * g)} ${f(vidY(x) + (3 / len) * g)}`);
+    inf.push(`${f(x - (-dy / len) * g)} ${f(vidY(x) - (3 / len) * g)}`);
+  }
+  const tallo = `M${sup.join('L')}L${inf.reverse().join('L')}Z`;
+  const linea = (() => { let d = ''; for (let x = 0; x <= ancho; x += 3) d += `${x ? 'L' : 'M'}${f(x)} ${f(vidY(x) - 0.6)}`; return d; })();
+  let hojas = '', zarcillos = '', flores = '';
+  let lado = 1;
+  for (let x = 14, k = 0; x < ancho - 8; x += 17 + azar() * 12, k++) {
+    lado = -lado;
+    const y = vidY(x), a = Math.atan2(vidY(x + 3) - vidY(x), 3) * 180 / Math.PI;
+    const L = 10 + azar() * 6 + Math.sin((x / ancho) * Math.PI) * 3, w = L * 0.42;
+    const giro = a + lado * (52 + azar() * 22);
+    const forma = `M0 0C${f(L * 0.22)} ${f(-w)} ${f(L * 0.7)} ${f(-w * 0.95)} ${f(L)} 0C${f(L * 0.7)} ${f(w * 0.95)} ${f(L * 0.22)} ${f(w)} 0 0Z`;
+    if (viva) {
+      hojas += `<g transform="translate(${f(x)} ${f(y)}) rotate(${f(giro)})"><path d="${forma}" transform="translate(.8 1.2)" fill="#0b3a1a" opacity=".22"/><path d="${forma}" fill="url(#vh${k % 2})" stroke="#2f7a3c" stroke-width=".5"/><path d="M0 0L${f(L * 0.92)} 0M${f(L * 0.3)} 0L${f(L * 0.55)} ${f(-w * 0.62)}M${f(L * 0.3)} 0L${f(L * 0.55)} ${f(w * 0.62)}M${f(L * 0.55)} 0L${f(L * 0.78)} ${f(-w * 0.45)}M${f(L * 0.55)} 0L${f(L * 0.78)} ${f(w * 0.45)}" stroke="#d6f6a8" stroke-width=".5" fill="none" opacity=".8"/></g>`;
+    } else hojas += `<path d="${forma}" transform="translate(${f(x)} ${f(y)}) rotate(${f(giro)})" fill="#ffffff30"/>`;
+    if (k % 3 === 1) {
+      const gz = a - lado * (70 + azar() * 20), s = 0.8 + azar() * 0.5;
+      zarcillos += `<path transform="translate(${f(x + 4)} ${f(vidY(x + 4))}) rotate(${f(gz)}) scale(${f(s)})" d="M0 0q5-7 11-4q5 3 1 7q-4 3-6-1q-1-3 2-3" fill="none" stroke="${viva ? '#5fa653' : '#ffffff44'}" stroke-width="1.100" stroke-linecap="round"/>`;
+    }
+    if (k % 5 === 3) {
+      const fx = x + 9, fy = vidY(fx) + lado * -9;
+      if (viva) {
+        flores += `<path d="M${f(fx)} ${f(vidY(fx))}Q${f(fx + lado * 2)} ${f((vidY(fx) + fy) / 2)} ${f(fx)} ${f(fy)}" stroke="#4f9a4a" stroke-width="1" fill="none"/><g transform="translate(${f(fx)} ${f(fy)}) rotate(${f(azar() * 70)})">${[0, 72, 144, 216, 288].map((r) => `<ellipse cx="0" cy="-3.100" rx="2" ry="3.100" fill="url(#vf)" transform="rotate(${r})"/>`).join('')}<circle r="1.600" fill="#ffd95a"/></g>`;
+      } else flores += `<ellipse cx="${f(fx)}" cy="${f(fy)}" rx="1.800" ry="2.800" fill="#ffffff44"/>`;
+    }
+  }
+  const defs = viva ? `<defs><linearGradient id="vt" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#8ccb6a"/><stop offset=".5" stop-color="#4f9a4a"/><stop offset="1" stop-color="#36713a"/></linearGradient>
+    <linearGradient id="vh0" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#4f9a4a"/><stop offset="1" stop-color="#a6e07a"/></linearGradient>
+    <linearGradient id="vh1" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#3f8a47"/><stop offset="1" stop-color="#8fd16c"/></linearGradient>
+    <radialGradient id="vf" cx=".5" cy=".8" r=".9"><stop offset="0" stop-color="#ff8fb1"/><stop offset="1" stop-color="#ffd6e3"/></radialGradient></defs>` : '';
+  return svgDesdeTexto(`<svg xmlns="http://www.w3.org/2000/svg" class="${viva ? 'vid-viva' : 'vid-seca'}" viewBox="0 0 ${ancho} ${alto}" aria-hidden="true">${defs}
+    ${zarcillos}<path d="${tallo}" fill="${viva ? 'url(#vt)' : '#ffffff40'}"/>${viva ? `<path d="${linea}" stroke="#d6f6a8" stroke-width=".7" fill="none" opacity=".55"/>` : ''}${hojas}${flores}</svg>`);
+}
+function armarEnredadera() {
+  const b = $('barraViva');
+  const w = Math.round(b.clientWidth) || 320;
+  if (Number(b.dataset.w) === w) return;
+  b.dataset.w = w;
+  b.querySelectorAll(':scope > svg').forEach((s) => s.remove());
+  b.prepend(enredadera(w, false), enredadera(w, true));
+}
+addEventListener('resize', () => armarEnredadera());
 
 /* --- Sonidos de naturaleza: se crean en el teléfono --- */
 const SONIDOS = { lluvia: 'Lluvia', grillos: 'Grillos', arroyo: 'Arroyo' };
@@ -2852,6 +2997,7 @@ function alternar() {
 function abrirReproductor(abrir) {
   $('reproductor').classList.toggle('abierto', abrir);
   $('reproductor').inert = !abrir;
+  if (abrir) requestAnimationFrame(armarEnredadera);
   document.body.style.overflow = abrir ? 'hidden' : '';
 }
 
@@ -2905,7 +3051,11 @@ $('volumen').oninput = ajustarVolumen;
 // iOS controla el volumen solo con los botones físicos
 if (/iPhone|iPad/.test(navigator.userAgent)) document.querySelector('.volumen').hidden = true;
 
-const avanzar = (r) => $('barraViva').style.setProperty('--avance', `${r * 100}%`);
+const avanzar = (r) => {
+  const b = $('barraViva');
+  b.style.setProperty('--avance', `${r * 100}%`);
+  b.style.setProperty('--vy', `${(vidY(r * (Number(b.dataset.w) || 320)) - 20).toFixed(1)}px`);
+};
 audio.ontimeupdate = () => {
   if (puntoB != null && audio.currentTime >= puntoB) audio.currentTime = puntoA;
   if (suave || dormirSuave) ajustarVolumen();
