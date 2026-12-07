@@ -188,7 +188,7 @@ function avisarEstado() {
   const p = cola[indice];
   if (!nativo) return;
   if (sonidoActual && !$('ambiente').paused && audio.paused) {
-    return nativo.estado(SONIDOS[sonidoActual], 'Sonidos de naturaleza', '', true, 0, 0);
+    return nativo.estado(SONIDOS[sonidoActual], 'Sonidos de la capilla', '', true, 0, 0);
   }
   if (!p) return nativo.detener();
   nativo.estado(p.titulo, p.artista, p.album, !audio.paused,
@@ -316,7 +316,7 @@ function hoja(titulo, ...hijos) {
   $('hojaPanel').scrollTop = 0;
 }
 const ICONOS_ITEM = [[/^(‹|volver)/i, 'ant'], [/perfil|nombre|datos/i, 'artista'], [/person|estilo|tema|color/i, 'destello'],
-  [/biblioteca|carpeta/i, 'carpeta'], [/m[aá]gic|jard[ií]n|recuerdo/i, 'brote'], [/sonido|ecualiz|volumen/i, 'ajustes'],
+  [/biblioteca|carpeta/i, 'carpeta'], [/arcano|capilla|recuerdo/i, 'brote'], [/sonido|ecualiz|volumen/i, 'ajustes'],
   [/transici/i, 'refrescar'], [/copia|respaldo/i, 'capsula'], [/tel[eé]fono|buscar|escanear/i, 'buscar'],
   [/letra|karaoke/i, 'letra'], [/favorit|coraz/i, 'corazon'], [/dormir|noche|sue[nñ]o/i, 'luna'], [/historial|reloj|temporiz/i, 'reloj'],
   [/lista|cola|siguiente|continuaci/i, 'nota'], [/album|álbum/i, 'album'], [/artista/i, 'artista'], [/quitar|eliminar|borrar|ocultar/i, 'quitar'],
@@ -411,7 +411,7 @@ function menuCancionMas(p, enCola) {
     item('Guardar un recuerdo', () => escribirRecuerdo(p)),
     item('Ánimo y momento', () => marcarAnimo([p], p.titulo)),
     item('Editar datos', () => editarCancion(p)),
-    item('Elegir su flor', () => elegirFlor(p)),
+    item('Elegir su sello', () => elegirFlor(p)),
     item('Cambiar portada', hacer(() => cambiarPortada(p))),
     item('Quitar de la biblioteca', hacer(() => borrar(p))),
     item('‹ Volver', () => menuCancion(p, enCola)));
@@ -521,7 +521,7 @@ function menuAjustes() {
     item('Personalizar', hacer(() => ir('personalizar'))),
     item('Mi perfil', () => menuPerfil()),
     item('Biblioteca', hacer(() => ir('biblioteca'))),
-    item('Rincón mágico', hacer(() => ir('magia'))),
+    item('Arcanos', hacer(() => ir('magia'))),
     item('Sonido y ecualizador', menuEQ),
     item(`Transiciones suaves: ${suave ? 'sí' : 'no'}`, () => {
       suave = !suave; guardar('suave', suave); ajustarVolumen(); vigilarFundido(); menuAjustes();
@@ -714,14 +714,14 @@ function atras() {
 }
 
 /* ---------- Perfil y bienvenida ---------- */
-const TIPOS = ['Soñador/a', 'Explorador/a musical', 'Melómano/a', 'Alma tranquila'];
+const TIPOS = ['Alma nocturna', 'Soñador/a', 'Melómano/a', 'Romántico/a oscuro/a'];
 const leerPerfil = () => leer('perfil', { nombre: '', tipo: '', foto: '' });
 
 function saludoDelDia(h = new Date().getHours()) {
   const propias = estilo.saludos;
-  if (h >= 5 && h < 12) return ['Buenos días', propias.dia || 'Que tu mañana florezca con música'];
-  if (h >= 12 && h < 19) return ['Buenas tardes', propias.tarde || 'Una pausa para respirar y escuchar'];
-  return ['Buenas noches', propias.noche || 'Deja que las canciones te arrullen'];
+  if (h >= 5 && h < 12) return ['Buenos días', propias.dia || 'Que el alba te encuentre con música'];
+  if (h >= 12 && h < 19) return ['Buenas tardes', propias.tarde || 'Una pausa entre las sombras'];
+  return ['Buenas noches', propias.noche || 'Que la noche te cante al oído'];
 }
 function avatar(perfil, clase) {
   const c = crear('span', { className: `avatar ${clase}` });
@@ -735,6 +735,7 @@ function mostrarBienvenida() {
   const p = leerPerfil();
   const [saludo, frase] = saludoDelDia();
   $('bienvenida').replaceChildren(
+    crear('div', { className: 'firma', textContent: 'Cristal' }),
     avatar(p, 'gigante'),
     crear('h2', { textContent: p.nombre ? `${saludo}, ${p.nombre}` : saludo }),
     p.tipo && crear('span', { className: 'tipo', textContent: p.tipo }),
@@ -828,15 +829,15 @@ function vistaInicio(c) {
       const vivas = plantadas().length;
       return [crear('div', { className: 'duo' },
         crear('button', { className: 'vidrio', onclick: () => ir('jardin') }, icono('brote'),
-          crear('span', {}, crear('b', { textContent: 'Mi jardín' }), crear('small', { textContent: vivas ? `${vivas} flores` : 'Planta una canción' }))),
+          crear('span', {}, crear('b', { textContent: 'Mi capilla' }), crear('small', { textContent: vivas ? `${vivas} velas` : 'Enciende una canción' }))),
         crear('button', { className: 'vidrio', onclick: () => ir('magia') }, icono('destello'),
-          crear('span', {}, crear('b', { textContent: 'Rincón' }), crear('small', { textContent: 'Mezclas y más' }))))];
+          crear('span', {}, crear('b', { textContent: 'Arcanos' }), crear('small', { textContent: 'Mezclas y misterios' }))))];
     },
     semilla: () => {
       const s = semillaDelDia();
       return s ? [crear('button', { className: 'entrada-jardin vidrio semilla-dia', onclick: () => reproducirLista([s], 0) },
         crear('img', { src: portada(s), alt: '' }),
-        crear('span', {}, crear('small', { textContent: 'Semilla del día' }), crear('b', { textContent: s.titulo }), crear('small', { textContent: s.artista })))] : [];
+        crear('span', {}, crear('small', { textContent: 'Ofrenda del día' }), crear('b', { textContent: s.titulo }), crear('small', { textContent: s.artista })))] : [];
     },
     rincones: () => [crear('div', { className: 'rincones' },
       ...[['favoritas', 'Favoritas', 'corazon'], ['recientes', 'Escuchadas', 'reloj'], ['top', 'Más oídas', 'destello']]
@@ -848,7 +849,7 @@ function vistaInicio(c) {
     },
     nuevas: () => {
       const nuevas = [...pistas].sort((a, b) => b.agregado - a.agregado);
-      return [titulo('Recién brotadas'), carrusel(...rejillaAlbumes(nuevas.slice(0, 20)).children)];
+      return [titulo('Recién llegadas'), carrusel(...rejillaAlbumes(nuevas.slice(0, 20)).children)];
     },
     listas: () => (listas.length ? [titulo('Tus listas'), crear('div', { className: 'mosaicos' }, ...listas.map((l) =>
       mosaico(l.nombre, `${can(porIds(l.ids).length)}`, maceta(l), () => ir('lista', l.id))))] : []),
@@ -978,40 +979,60 @@ const etapa = (p) => {
   if (n >= 3) return 'flor';
   return n || favoritas.has(p.id) ? 'brote' : 'semilla';
 };
-function cabezaFlor(tipo, grande, semilla) {
-  const k = grande ? 1.2 : 1;
-  const c = (r, clase) => svg('circle', { cx: 40, cy: 40, r, class: clase });
+// Sellos: el emblema que corona la vela de cada canción (centro 40,40)
+const HUESO = '#ebe6da', TINTA = '#07090c', PLATA = '#b9c7cc', SANGRE = '#b3263a';
+function emblema(tipo, s) {
+  const p = (d, extra = {}) => svg('path', { d, fill: HUESO, stroke: TINTA, 'stroke-width': 1.6, 'stroke-linejoin': 'round', ...extra });
+  const c = (cx, cy, r, extra = {}) => svg('circle', { cx, cy, r, fill: HUESO, stroke: TINTA, 'stroke-width': 1.4, ...extra });
   const formas = {
-    margarita: () => [...corona(11 + (semilla % 3), 29, 8, 'petalo', 14), ...corona(11, 25, 7, 'petalo claro'), ...estambres(9, 'centro', 'polen')],
-    rosa: () => [...corona(6, 28, 20, 'petalo'), ...corona(5, 21, 17, 'petalo claro', 36), ...corona(5, 15, 13, 'petalo'), ...corona(3, 9, 9, 'petalo claro', 20),
-      svg('path', { d: 'M36 40q4-8 9-1-3 7-8 3', class: 'trazo' })],
-    girasol: () => [...corona(14, 33, 7, 'amarillo', 12), ...corona(14, 28, 6.5, 'amarillo claro'), ...estambres(13, 'marron', 'semillita')],
-    cerezo: () => [...corona(5, 28, 21, 'sakura'), ...corona(5, 12, 5, 'sakura-centro', 36), ...estambres(4, 'centro', 'polen')],
-    lavanda: () => Array.from({ length: 19 }, (_, i) => svg('ellipse', { cx: 40 + ((i % 3) - 1) * (3 + i * 0.28), cy: 8 + i * 2.3, rx: 3.6, ry: 5, class: i % 2 ? 'violeta' : 'violeta claro', transform: `rotate(${((i % 3) - 1) * 28} ${40 + ((i % 3) - 1) * 7} ${8 + i * 2.3})` })),
-    hongo: () => [svg('path', { d: 'M33 40h14l4 22q-11 4-22 0z', fill: '#fff4e2' }), svg('path', { d: 'M10 42Q12 10 40 10t30 32q-30 10-60 0z', class: 'petalo' }),
-      svg('path', { d: 'M18 28q8-13 22-13', class: 'trazo' }),
-      ...[[27, 28, 4], [47, 20, 5], [57, 34, 3.5], [38, 37, 3]].map(([cx, cy, r]) => svg('circle', { cx, cy, r, fill: '#fff' }))],
-    cristal: () => [...corona(8, 33, 10, 'vidriado'), ...corona(8, 20, 7, 'vidriado', 22), c(6, 'brillo')],
-    dorada: () => [...corona(10, 31, 10, 'oro'), ...corona(10, 22, 8, 'amarillo', 18), ...estambres(8, 'centro', 'polen')],
-    lunar: () => [...corona(6, 31, 17, 'luna'), ...corona(6, 18, 9, 'luna claro', 30), svg('path', { d: 'M44 31a10 10 0 1 0 0 18 12 12 0 0 1 0-18z', fill: '#fff6b8' })],
+    vela: () => [p('M29 30h22v36H29z'), p('M29 30q4 8 8 3t7 4q4-5 7 0V30', { fill: '#fffaf0' }), svg('path', { d: 'M40 24v6', stroke: TINTA, 'stroke-width': 2, 'stroke-linecap': 'round' }), p('M26 66h28v5H26z', { fill: PLATA })],
+    rosa: () => {
+      const capa = (n, r, rad, fill) => Array.from({ length: n }, (_, i) => { const a = (i / n) * Math.PI * 2 + (s % 7); return c(40 + Math.cos(a) * rad, 40 + Math.sin(a) * rad, r, { fill, stroke: '#90a6af' }); });
+      return [...capa(7, 11, 17, '#1a2026'), ...capa(5, 9, 10, '#242c33'), c(40, 40, 8, { fill: '#10151a', stroke: '#90a6af' }),
+        svg('path', { d: 'M34 40q3-6 8-2t-2 8', fill: 'none', stroke: '#90a6af', 'stroke-width': 1.2 })];
+    },
+    cruz: () => [p('M35 10h10v18h18v10H45v32H35V38H17V28h18z'), c(40, 33, 4, { fill: SANGRE }), c(40, 8, 2.400, { fill: PLATA }), c(15, 33, 2.400, { fill: PLATA }), c(65, 33, 2.400, { fill: PLATA }), c(40, 72, 2.400, { fill: PLATA })],
+    luna: () => [p('M52 12a28 28 0 1 0 0 56 22 22 0 1 1 0-56z'), p('M58 24l2 5 5 .5-4 3.500 1.300 5-4.300-3-4.300 3 1.300-5-4-3.500 5-.5z', { fill: PLATA })],
+    pluma: () => [p('M64 10C40 12 22 32 20 68c14-8 22-18 27-31-6 4-13 10-17 19 2-15 14-32 34-46z'), svg('path', { d: 'M20 68L52 22', stroke: TINTA, 'stroke-width': 1.400, fill: 'none' })],
+    llave: () => [p('M36 12a14 14 0 1 0 .1 0zM36 21a5 5 0 1 1-.1 0z', { 'fill-rule': 'evenodd' }), p('M43 34L67 66l-6 4-5-6-6 2-4-8-5 1z', { fill: PLATA })],
+    calavera: () => [p('M40 10c-16 0-26 10-26 24 0 9 4 14 10 17v13h32V51c6-3 10-8 10-17C66 20 56 10 40 10z'), svg('ellipse', { cx: 30, cy: 36, rx: 6.500, ry: 7.500, fill: TINTA }), svg('ellipse', { cx: 50, cy: 36, rx: 6.500, ry: 7.500, fill: TINTA }),
+      svg('path', { d: 'M40 44l-3.500 7h7z', fill: TINTA }), svg('path', { d: 'M30 64V54M36 64V56M44 64V56M50 64V54', stroke: TINTA, 'stroke-width': 1.600 })],
+    vitral: () => {
+      const g = svg('g', {}, c(40, 40, 28, { fill: 'none' }));
+      for (let i = 0; i < 8; i++) {
+        const a = (i / 8) * Math.PI * 2, b = a + Math.PI / 8;
+        g.append(svg('path', { d: `M40 40L${40 + Math.cos(a) * 28} ${40 + Math.sin(a) * 28}A28 28 0 0 1 ${40 + Math.cos(a + Math.PI / 4) * 28} ${40 + Math.sin(a + Math.PI / 4) * 28}Z`,
+          style: `fill:hsl(calc(var(--tono, 200) + ${i * 14}) 62% ${i % 2 ? 46 : 62}%/.9)`, stroke: TINTA, 'stroke-width': 1.500 }));
+      }
+      g.append(c(40, 40, 8, { fill: '#fff6c8' }));
+      return [g];
+    },
+    corona: () => [p('M14 56V26l14 14 12-22 12 22 14-14v30z', { fill: '#e6c368' }), p('M14 56h52v8H14z', { fill: '#c9a24a' }), c(40, 18, 3, { fill: SANGRE }), c(14, 25, 3, { fill: SANGRE }), c(66, 25, 3, { fill: SANGRE }), c(40, 60, 2.600, { fill: '#7bc4d8' })],
+    eclipse: () => [c(40, 40, 24, { fill: 'none', stroke: '#cfe2e5', 'stroke-width': 3.500, style: 'filter:drop-shadow(0 0 7px #cfe2e5)' }), c(40, 40, 20, { fill: '#05070a', stroke: '#cfe2e5', 'stroke-width': 1 })],
   };
-  return svg('g', { transform: `translate(40 40) scale(${k}) translate(-40 -40)` }, ...formas[tipo]());
+  return svg('g', {}, ...(formas[tipo] || formas.vela)());
 }
 function dibujarFlor(p) {
   const e = etapa(p);
   const s = semillaDe(p.id);
   const tipo = estilo.flores[p.id] || estilo.flor;
-  const hojaViva = (d, nervio) => [svg('path', { d, class: 'hoja-verde' }), svg('path', { d: nervio, class: 'nervio' })];
+  const grande = e === 'arbusto';
+  const llama = (x, y, k) => svg('g', { transform: `translate(${x} ${y}) scale(${k})` }, svg('g', { class: 'llama-c' },
+    svg('path', { d: 'M0 -16c-5 6-6 10-6 14a6 6 0 0 0 12 0c0-4-1-8-6-14z', fill: '#ffb84d', style: 'filter:drop-shadow(0 0 4px #ffb455)' }),
+    svg('path', { d: 'M0 -10c-2.500 4-3 6-3 8.500a3 3 0 0 0 6 0c0-2.500-.5-4.500-3-8.500z', fill: '#fff6c4' })));
   return svg('svg', { viewBox: '0 0 80 112', 'aria-hidden': 'true' },
-    favoritas.has(p.id) && svg('circle', { cx: 40, cy: 40, r: 38, class: 'halo' }),
-    svg('path', { d: `M40 112 Q${30 + (s % 20)} 80 40 44`, class: 'tallo' }),
-    ...hojaViva('M38 92C24 94 10 84 8 68c16-1 28 8 30 24z', 'M38 92Q24 84 12 72'),
-    ...(e === 'brote' ? [] : hojaViva('M40 80c14 2 28-8 32-24-18-1-30 8-32 24z', 'M40 80q16-8 28-20')),
-    e === 'brote'
-      ? svg('g', {}, petalo(24, 12, 'petalo', 0), petalo(19, 10, 'petalo claro', -22), petalo(19, 10, 'petalo claro', 22),
-        svg('path', { d: 'M32 40q8 12 16 0-8 4-16 0z', class: 'hoja-verde' }))
-      : cabezaFlor(tipo, e === 'arbusto', s),
-    notas[p.id] && svg('path', { d: 'M66 16c-6-12-16-6-8 3-10 2-6 12 4 5 1 10 11 8 6-1 10 3 12-9 2-8 6-9-3-12-4 1z', class: 'mariposa' }));
+    svg('circle', { class: 'brillo-c', cx: 40, cy: 26, r: grande ? 34 : e === 'flor' ? 28 : 20, style: 'fill:hsl(var(--tono, 200) 70% 66% / .17)' }),
+    favoritas.has(p.id) && svg('circle', { cx: 40, cy: 30, r: 38, fill: 'none', stroke: '#e6c368', 'stroke-width': 1.300, 'stroke-dasharray': '2 3.500', opacity: .85 }),
+    svg('ellipse', { cx: 40, cy: 108, rx: 17, ry: 3.500, fill: '#000', opacity: .5 }),
+    svg('path', { d: 'M28 108h24l-5-8H33z', fill: '#8da0a8', stroke: TINTA, 'stroke-width': 1.200 }),
+    svg('path', { d: 'M40 100V56', stroke: '#a8b8bf', 'stroke-width': 3.200, 'stroke-linecap': 'round' }),
+    svg('ellipse', { cx: 40, cy: 88, rx: 5, ry: 2.600, fill: '#cfd9dc', stroke: TINTA, 'stroke-width': 1 }),
+    svg('ellipse', { cx: 40, cy: 74, rx: 4, ry: 2.200, fill: '#cfd9dc', stroke: TINTA, 'stroke-width': 1 }),
+    grande && svg('path', { d: 'M40 84Q18 84 16 62M40 84Q62 84 64 62', fill: 'none', stroke: '#a8b8bf', 'stroke-width': 2.400, 'stroke-linecap': 'round' }),
+    grande && llama(16, 62, .5), grande && llama(64, 62, .5),
+    svg('g', { transform: `translate(40 ${grande ? 34 : 38}) scale(${grande ? 0.62 : 0.56}) translate(-40 -40)` }, emblema(tipo, s)),
+    llama(40, grande ? 8 : 12, e === 'brote' ? .6 : grande ? 1.05 : .85),
+    notas[p.id] && svg('path', { d: 'M62 14c-6-4-11-1-8 3-5 1-5 6 0 5 2 3 6 2 6-1 5 0 8-4 4-7-1-2-2-1-2 0z', fill: '#e8eef0', stroke: '#6c7f87', 'stroke-width': .7 }));
 }
 
 function momentoDelDia(h = new Date().getHours()) {
@@ -1207,19 +1228,19 @@ async function abrirRespaldo(archivo) {
 
 /* ---------- Personalizar ---------- */
 const OPCIONES = {
-  mundo: { jardin: 'Jardín mágico', bosque: 'Bosque encantado', mar: 'Fondo del mar', estrellas: 'Cielo de estrellas', atardecer: 'Atardecer', noche: 'Noche gótica' },
-  estacion: { primavera: 'Primavera', verano: 'Verano', otono: 'Otoño', invierno: 'Invierno', ninguna: 'Sin efectos' },
-  color: { rosa: 'Rosa', lavanda: 'Lavanda', menta: 'Menta', cielo: 'Cielo', durazno: 'Durazno', ceniza: 'Ceniza', auto: 'Según la carátula' },
-  caratula: { completa: 'Pantalla completa', vinilo: 'Vinilo', cassette: 'Cassette', polaroid: 'Polaroid' },
-  barra: { enredadera: 'Enredadera', sencilla: 'Sencilla' },
-  companero: { gato: 'Gatito', conejo: 'Conejo', espiritu: 'Espíritu del bosque', ninguno: 'Ninguno' },
+  mundo: { catedral: 'Catedral de noche', tinta: 'Tinta y sombra', sangre: 'Rosa negra', papel: 'Papel de manga' },
+  estacion: { ceniza: 'Ceniza', brasas: 'Brasas', lluvia: 'Lluvia', niebla: 'Niebla', ninguna: 'Sin efectos' },
+  color: { luna: 'Luna', plata: 'Plata', sangre: 'Sangre', amatista: 'Amatista', ambar: 'Ámbar', hielo: 'Hielo', auto: 'Según la carátula' },
+  caratula: { arco: 'Vitral ojival', completa: 'Pantalla completa', vinilo: 'Vinilo', camafeo: 'Camafeo' },
+  barra: { cadena: 'Cadena', sencilla: 'Sencilla' },
+  companero: { gato: 'Gato negro', cuervo: 'Cuervo', espectro: 'Espectro', ninguno: 'Ninguno' },
   letraTam: { chica: 'Pequeña', mediana: 'Mediana', grande: 'Grande' },
-  letraFuente: { sans: 'Redonda', magica: 'Mágica' },
+  letraFuente: { sans: 'Clásica', magica: 'Grabada' },
   letraPos: { izquierda: 'A la izquierda', centro: 'Centrada' },
 };
-const TINTES = { rosa: '#ffb3c6', lavanda: '#cdb8ff', menta: '#b5e8c3', cielo: '#b3dcff', durazno: '#ffc9a3', ceniza: '#c4c1bb' };
-const SECCIONES = { portal: 'Saludo', semilla: 'Semilla del día', jardin: 'Jardín y Rincón', rincones: 'Accesos rápidos', oidas: 'Vuelve a escuchar', nuevas: 'Recién brotadas', listas: 'Tus listas' };
-const FLORES = { margarita: 'Margarita', rosa: 'Rosa', girasol: 'Girasol', cerezo: 'Cerezo', lavanda: 'Lavanda', hongo: 'Hongo mágico', cristal: 'Flor de cristal', dorada: 'Flor dorada', lunar: 'Flor de luna' };
+const TINTES = { luna: '#cfe2e5', plata: '#c3c6cc', sangre: '#e0707e', amatista: '#b196e8', ambar: '#e8b86a', hielo: '#9fd3e6' };
+const SECCIONES = { portal: 'Saludo', semilla: 'Ofrenda del día', jardin: 'Capilla y Arcanos', rincones: 'Accesos rápidos', oidas: 'Vuelve a escuchar', nuevas: 'Recién llegadas', listas: 'Tus listas' };
+const FLORES = { vela: 'Vela', rosa: 'Rosa negra', cruz: 'Cruz', luna: 'Luna', pluma: 'Pluma de cuervo', llave: 'Llave antigua', calavera: 'Calavera', vitral: 'Vitral', corona: 'Corona', eclipse: 'Eclipse' };
 
 // Solo se aceptan valores conocidos (también al restaurar un respaldo)
 function limpiarEstilo(e = {}) {
@@ -1237,15 +1258,15 @@ function limpiarEstilo(e = {}) {
     limpio.inicio = limpio.inicio.filter((x) => !nuevas.includes(x));
     limpio.inicio.splice(1, 0, ...nuevas);
   }
-  limpio.flor = Object.hasOwn(FLORES, e?.flor) ? e.flor : 'margarita';
+  limpio.flor = Object.hasOwn(FLORES, e?.flor) ? e.flor : 'vela';
   limpio.flores = Object.fromEntries(Object.entries(e?.flores || {}).filter(([, f]) => Object.hasOwn(FLORES, f)));
   return limpio;
 }
-let estilo = limpiarEstilo(leer('estilo', { mundo: leer('tema', 'jardin') }));
+let estilo = limpiarEstilo(leer('estilo', {}));
 
 function aplicarEstilo() {
   const raiz = document.documentElement;
-  raiz.dataset.tema = estilo.mundo === 'jardin' ? 'jardin' : 'noche';
+  raiz.dataset.tema = estilo.mundo;
   raiz.dataset.mundo = estilo.mundo;
   raiz.dataset.estacion = estilo.estacion;
   const rep = $('reproductor');
@@ -1258,8 +1279,9 @@ function aplicarEstilo() {
 }
 async function tenir(p) {
   let color = TINTES[estilo.color];
-  if (!color) color = p ? `hsl(${await colorDe(p)} 85% 80%)` : TINTES.rosa;
+  if (!color) color = p ? `hsl(${await colorDe(p)} 55% 76%)` : TINTES.luna;
   if (estilo.color === 'auto' && p !== cola[indice]) return;
+  if (estilo.mundo === 'papel') color = '#0b0b0c';
   document.documentElement.style.setProperty('--tinte', color);
 }
 function elegir(clave, valor) {
@@ -1271,81 +1293,75 @@ function elegir(clave, valor) {
 
 /* --- Compañero (dibujos propios) --- */
 const svgDesdeTexto = (t) => document.importNode(new DOMParser().parseFromString(t, 'image/svg+xml').documentElement, true);
-// Compañeros ilustrados: cada uno con pelaje en degradado, sombras, brillo en los ojos y animaciones propias
+// Compañeros de la noche: gato negro, cuervo y espectro con vela
 function dibujoCompanero(tipo, u = 'a') {
   const X = 'xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 140" aria-hidden="true"';
-  const corazon = '<g class="c-corazon"><path d="M100 22c-3-7-14-4-9 5l9 9 9-9c5-9-6-12-9-5z" fill="#ff6f91" stroke="#fff" stroke-width="1.2"/></g>';
+  const corazon = '<g class="c-corazon"><path d="M100 22c-3-7-14-4-9 5l9 9 9-9c5-9-6-12-9-5z" fill="#b3263a" stroke="#f1d5d8" stroke-width="1.2"/></g>';
   const bigotes = (c) => `<g stroke="${c}" stroke-width="1" stroke-linecap="round" fill="none" opacity=".6"><path d="M42 66L20 61M42 69L19 70M43 72L23 78"/><path d="M78 66L100 61M78 69L101 70M77 72L97 78"/></g>`;
-  const mejillas = (y, c) => `<ellipse cx="31" cy="${y}" rx="7" ry="4" fill="${c}" opacity=".42"/><ellipse cx="89" cy="${y}" rx="7" ry="4" fill="${c}" opacity=".42"/>`;
-  const felizOjos = (y) => `<g class="c-feliz" fill="none" stroke="#3b2418" stroke-width="2.6" stroke-linecap="round"><path d="M34 ${y}Q42 ${y - 9} 50 ${y}"/><path d="M70 ${y}Q78 ${y - 9} 86 ${y}"/></g>`;
+  const mejillas = () => '';
+  const felizOjos = (y) => `<g class="c-feliz" fill="none" stroke="#f3e9a8" stroke-width="2.6" stroke-linecap="round"><path d="M34 ${y}Q42 ${y - 9} 50 ${y}"/><path d="M70 ${y}Q78 ${y - 9} 86 ${y}"/></g>`;
   if (tipo === 'gato') return svgDesdeTexto(`<svg ${X}><defs>
-    <linearGradient id="pe${u}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffcd96"/><stop offset="1" stop-color="#ee9650"/></linearGradient>
-    <radialGradient id="ca${u}" cx=".5" cy=".3" r=".75"><stop offset="0" stop-color="#ffdcb4"/><stop offset="1" stop-color="#f09f58"/></radialGradient>
-    <linearGradient id="vi${u}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff8ea"/><stop offset="1" stop-color="#ffe1bb"/></linearGradient>
-    <radialGradient id="ir${u}" cx=".5" cy=".3" r=".85"><stop offset="0" stop-color="#d3f99f"/><stop offset=".6" stop-color="#6cc267"/><stop offset="1" stop-color="#2f8650"/></radialGradient>
-    <radialGradient id="so${u}"><stop offset="0" stop-color="#2a1a10" stop-opacity=".38"/><stop offset="1" stop-color="#2a1a10" stop-opacity="0"/></radialGradient></defs>
+    <linearGradient id="pe${u}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2b343c"/><stop offset="1" stop-color="#0c1014"/></linearGradient>
+    <radialGradient id="ca${u}" cx=".5" cy=".3" r=".75"><stop offset="0" stop-color="#323c45"/><stop offset="1" stop-color="#10151a"/></radialGradient>
+    <linearGradient id="vi${u}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#303942"/><stop offset="1" stop-color="#171c21"/></linearGradient>
+    <radialGradient id="ir${u}" cx=".5" cy=".3" r=".85"><stop offset="0" stop-color="#fff3a6"/><stop offset=".6" stop-color="#e9c93d"/><stop offset="1" stop-color="#9c6f10"/></radialGradient>
+    <radialGradient id="so${u}"><stop offset="0" stop-color="#000000" stop-opacity=".38"/><stop offset="1" stop-color="#000000" stop-opacity="0"/></radialGradient></defs>
     <ellipse cx="60" cy="134" rx="40" ry="7" fill="url(#so${u})"/>
-    <g class="c-cola"><path d="M84 121C113 125 121 96 104 82" fill="none" stroke="#c9722f" stroke-width="13" stroke-linecap="round"/><path d="M84 121C113 125 121 96 104 82" fill="none" stroke="url(#pe${u})" stroke-width="10.500" stroke-linecap="round"/><path d="M90 122C112 121 117 100 107 86" fill="none" stroke="#b9621f" stroke-width="10" stroke-dasharray="3 8" opacity=".45"/><circle cx="104" cy="82" r="5.600" fill="#fff3df"/></g>
-    <g class="c-cuerpo"><path d="M60 66C34 66 24 92 28 116C30 129 44 136 60 136C76 136 90 129 92 116C96 92 86 66 60 66Z" fill="url(#pe${u})" stroke="#b9621f" stroke-opacity=".3" stroke-width="1"/>
-      <path d="M30 92q7 2 10 8M29 104q8 1 12 7M31 117q6 0 10 4M90 92q-7 2-10 8M91 104q-8 1-12 7M89 117q-6 0-10 4" stroke="#c9722f" stroke-width="3" stroke-linecap="round" fill="none" opacity=".5"/>
+    <g class="c-cola"><path d="M84 121C113 125 121 96 104 82" fill="none" stroke="#1b2127" stroke-width="13" stroke-linecap="round"/><path d="M84 121C113 125 121 96 104 82" fill="none" stroke="url(#pe${u})" stroke-width="10.500" stroke-linecap="round"/><path d="M90 122C112 121 117 100 107 86" fill="none" stroke="#8fb3c4" stroke-width="10" stroke-dasharray="3 8" opacity=".45"/><circle cx="104" cy="82" r="5.600" fill="#2b333a"/></g>
+    <g class="c-cuerpo"><path d="M60 66C34 66 24 92 28 116C30 129 44 136 60 136C76 136 90 129 92 116C96 92 86 66 60 66Z" fill="url(#pe${u})" stroke="#8fb3c4" stroke-opacity=".3" stroke-width="1"/>
+      <path d="M30 92q7 2 10 8M29 104q8 1 12 7M31 117q6 0 10 4M90 92q-7 2-10 8M91 104q-8 1-12 7M89 117q-6 0-10 4" stroke="#1b2127" stroke-width="3" stroke-linecap="round" fill="none" opacity=".5"/>
       <path d="M60 80C48 80 41 97 43 116C44 126 52 133 60 133C68 133 76 126 77 116C79 97 72 80 60 80Z" fill="url(#vi${u})"/>
-      <rect x="40" y="106" width="15" height="26" rx="7.500" fill="url(#vi${u})" stroke="#b9621f" stroke-opacity=".25"/><rect x="65" y="106" width="15" height="26" rx="7.500" fill="url(#vi${u})" stroke="#b9621f" stroke-opacity=".25"/>
-      <ellipse cx="47.500" cy="132" rx="10" ry="5.600" fill="#fff3df" stroke="#b9621f" stroke-opacity=".3"/><ellipse cx="72.500" cy="132" rx="10" ry="5.600" fill="#fff3df" stroke="#b9621f" stroke-opacity=".3"/>
-      <path d="M44 130v3M48 130.500v3M51.500 130v3M68.500 130v3M72.500 130.500v3M76 130v3" stroke="#c9722f" stroke-width="1" stroke-linecap="round" opacity=".6"/></g>
-    <g class="c-cabeza"><g class="c-oreja-i"><path d="M26 48L21 13Q21 6 28 9L53 28Z" fill="url(#pe${u})" stroke="#b9621f" stroke-opacity=".35"/><path d="M30 39L28 20L45 30Z" fill="#f48fa5"/><path d="M30 39L28 20L36 24Z" fill="#fff" opacity=".25"/></g>
-      <g class="c-oreja-d"><path d="M94 48L99 13Q99 6 92 9L67 28Z" fill="url(#pe${u})" stroke="#b9621f" stroke-opacity=".35"/><path d="M90 39L92 20L75 30Z" fill="#f48fa5"/></g>
-      <path d="M60 24C36 24 17 38 17 56C17 74 37 85 60 85C83 85 103 74 103 56C103 38 84 24 60 24Z" fill="url(#ca${u})" stroke="#b9621f" stroke-opacity=".3"/>
-      <path d="M18 58L9 62L19 68ZM102 58L111 62L101 68Z" fill="#f09f58"/>
-      <path d="M60 28v10M51 29.500l1.800 8M69 29.500l-1.800 8" stroke="#c9722f" stroke-width="2.600" stroke-linecap="round" opacity=".7"/>
-      <ellipse cx="60" cy="68" rx="16" ry="11.500" fill="#fff3df"/>
-      <g class="c-ojo"><ellipse cx="42" cy="52" rx="8.600" ry="9.800" fill="#fffdf6" stroke="#6b3a1c" stroke-opacity=".5" stroke-width=".8"/><ellipse cx="43" cy="53" rx="6.400" ry="8" fill="url(#ir${u})"/><ellipse cx="43" cy="53" rx="3" ry="6" fill="#1b1a26"/><circle cx="40.500" cy="49" r="2.500" fill="#fff"/><circle cx="45.500" cy="57.500" r="1.200" fill="#fff" opacity=".85"/><path d="M33 46.500Q42 40 51 46.500" fill="none" stroke="#5a2f14" stroke-width="1.800" stroke-linecap="round"/></g>
-      <g class="c-ojo"><ellipse cx="78" cy="52" rx="8.600" ry="9.800" fill="#fffdf6" stroke="#6b3a1c" stroke-opacity=".5" stroke-width=".8"/><ellipse cx="77" cy="53" rx="6.400" ry="8" fill="url(#ir${u})"/><ellipse cx="77" cy="53" rx="3" ry="6" fill="#1b1a26"/><circle cx="74.500" cy="49" r="2.500" fill="#fff"/><circle cx="79.500" cy="57.500" r="1.200" fill="#fff" opacity=".85"/><path d="M69 46.500Q78 40 87 46.500" fill="none" stroke="#5a2f14" stroke-width="1.800" stroke-linecap="round"/></g>
-      ${felizOjos(53)}${mejillas(68, '#ff7f9f')}
-      <path d="M55.500 61Q60 57.500 64.500 61Q62.500 66 60 66Q57.500 66 55.500 61Z" fill="#f2849f" stroke="#c4566f" stroke-width=".6"/><path d="M60 66v3.500M60 69.500Q55 74 50.500 70.500M60 69.500Q65 74 69.500 70.500" fill="none" stroke="#8a4b3a" stroke-width="1.600" stroke-linecap="round"/>
-      ${bigotes('#7a4a2a')}</g>${corazon}</svg>`);
-  if (tipo === 'conejo') return svgDesdeTexto(`<svg ${X}><defs>
-    <linearGradient id="pe${u}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffffff"/><stop offset="1" stop-color="#eadbe4"/></linearGradient>
-    <radialGradient id="ca${u}" cx=".5" cy=".3" r=".8"><stop offset="0" stop-color="#ffffff"/><stop offset="1" stop-color="#ecdde6"/></radialGradient>
-    <linearGradient id="oi${u}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffd2de"/><stop offset="1" stop-color="#f6a3ba"/></linearGradient>
-    <radialGradient id="so${u}"><stop offset="0" stop-color="#3a2a35" stop-opacity=".32"/><stop offset="1" stop-color="#3a2a35" stop-opacity="0"/></radialGradient></defs>
-    <ellipse cx="60" cy="134" rx="42" ry="7" fill="url(#so${u})"/>
-    <g class="c-cola"><circle cx="97" cy="120" r="11" fill="url(#pe${u})" stroke="#cdb6c4" stroke-width="1"/><circle cx="92" cy="115" r="5" fill="#fff" opacity=".8"/><circle cx="101" cy="124" r="4" fill="#fff" opacity=".7"/></g>
-    <g class="c-cuerpo"><path d="M60 70C36 70 26 94 30 116C32 129 45 136 60 136C75 136 88 129 90 116C94 94 84 70 60 70Z" fill="url(#pe${u})" stroke="#cdb6c4" stroke-width="1"/>
-      <path d="M60 82C49 82 43 98 45 116C46 125 53 132 60 132C67 132 74 125 75 116C77 98 71 82 60 82Z" fill="#fff"/>
-      <ellipse cx="34" cy="132" rx="15" ry="6.500" fill="url(#pe${u})" stroke="#cdb6c4"/><ellipse cx="86" cy="132" rx="15" ry="6.500" fill="url(#pe${u})" stroke="#cdb6c4"/>
-      <rect x="42" y="106" width="14" height="26" rx="7" fill="#fff" stroke="#cdb6c4"/><rect x="64" y="106" width="14" height="26" rx="7" fill="#fff" stroke="#cdb6c4"/>
-      <path d="M46 129v3M49.500 129.500v3M68 129.500v3M71.500 129v3" stroke="#d3b8c6" stroke-width="1" stroke-linecap="round"/></g>
-    <g class="c-cabeza"><g class="c-oreja-i"><path d="M44 42C32 26 29 6 38 3C49 0 55 18 55 42Z" fill="url(#pe${u})" stroke="#cdb6c4" stroke-width="1"/><path d="M45 38C38 26 36 11 40 8C46 6 50 21 50 38Z" fill="url(#oi${u})"/></g>
-      <g class="c-oreja-d"><path d="M76 42C88 26 91 6 82 3C71 0 65 18 65 42Z" fill="url(#pe${u})" stroke="#cdb6c4" stroke-width="1"/><path d="M75 38C82 26 84 11 80 8C74 6 70 21 70 38Z" fill="url(#oi${u})"/></g>
-      <path d="M60 32C38 32 23 46 23 62C23 77 39 87 60 87C81 87 97 77 97 62C97 46 82 32 60 32Z" fill="url(#ca${u})" stroke="#cdb6c4" stroke-width="1"/>
-      <g class="c-flor-o"><g transform="translate(47 40)"><circle cx="0" cy="-4" r="3.400" fill="#ff9fbd"/><circle cx="3.800" cy="-1.200" r="3.400" fill="#ff9fbd"/><circle cx="2.400" cy="3.300" r="3.400" fill="#ff9fbd"/><circle cx="-2.400" cy="3.300" r="3.400" fill="#ff9fbd"/><circle cx="-3.800" cy="-1.200" r="3.400" fill="#ff9fbd"/><circle cx="0" cy="0" r="2.300" fill="#ffe27a"/></g></g>
-      <g class="c-ojo"><ellipse cx="44" cy="60" rx="5.600" ry="6.800" fill="#3a2735"/><ellipse cx="44" cy="60" rx="5.600" ry="6.800" fill="none" stroke="#1d121b" stroke-width=".8"/><circle cx="42.200" cy="57.200" r="2.300" fill="#fff"/><circle cx="46" cy="63" r="1.100" fill="#fff" opacity=".8"/></g>
-      <g class="c-ojo"><ellipse cx="76" cy="60" rx="5.600" ry="6.800" fill="#3a2735"/><ellipse cx="76" cy="60" rx="5.600" ry="6.800" fill="none" stroke="#1d121b" stroke-width=".8"/><circle cx="74.200" cy="57.200" r="2.300" fill="#fff"/><circle cx="78" cy="63" r="1.100" fill="#fff" opacity=".8"/></g>
-      ${felizOjos(61)}${mejillas(71, '#ff93b0')}
-      <path d="M56.500 68Q60 65 63.500 68Q62 72 60 72Q58 72 56.500 68Z" fill="#f4829f" stroke="#c4566f" stroke-width=".6"/><path d="M60 72v3M60 75Q56 79 52 76M60 75Q64 79 68 76" fill="none" stroke="#9a6b80" stroke-width="1.500" stroke-linecap="round"/>
-      <rect x="57" y="77" width="3" height="4.600" rx="1" fill="#fff" stroke="#d3b8c6" stroke-width=".7"/><rect x="60.200" y="77" width="3" height="4.600" rx="1" fill="#fff" stroke="#d3b8c6" stroke-width=".7"/>
-      ${bigotes('#a98a9a')}</g>${corazon}</svg>`);
-  // Espíritu del bosque: pequeño kodama luminoso con un brote en la cabeza
+      <rect x="40" y="106" width="15" height="26" rx="7.500" fill="url(#vi${u})" stroke="#8fb3c4" stroke-opacity=".25"/><rect x="65" y="106" width="15" height="26" rx="7.500" fill="url(#vi${u})" stroke="#8fb3c4" stroke-opacity=".25"/>
+      <ellipse cx="47.500" cy="132" rx="10" ry="5.600" fill="#2b333a" stroke="#8fb3c4" stroke-opacity=".3"/><ellipse cx="72.500" cy="132" rx="10" ry="5.600" fill="#2b333a" stroke="#8fb3c4" stroke-opacity=".3"/>
+      <path d="M44 130v3M48 130.500v3M51.500 130v3M68.500 130v3M72.500 130.500v3M76 130v3" stroke="#1b2127" stroke-width="1" stroke-linecap="round" opacity=".6"/></g>
+    <g class="c-collar"><path d="M33 82Q60 97 87 82" fill="none" stroke="#120a0d" stroke-width="7.5" stroke-linecap="round"/><path d="M33 82Q60 97 87 82" fill="none" stroke="#7d8d94" stroke-width="1" stroke-dasharray="1.5 7" stroke-linecap="round"/><g fill="#cfe2e5"><path d="M60 90.500v10M56.500 94h7" stroke="#cfe2e5" stroke-width="2.200" stroke-linecap="round" fill="none"/></g></g><g class="c-cabeza"><g class="c-oreja-i"><path d="M26 48L21 13Q21 6 28 9L53 28Z" fill="url(#pe${u})" stroke="#8fb3c4" stroke-opacity=".35"/><path d="M30 39L28 20L45 30Z" fill="#5b2b3d"/><path d="M30 39L28 20L36 24Z" fill="#fff" opacity=".25"/></g>
+      <g class="c-oreja-d"><path d="M94 48L99 13Q99 6 92 9L67 28Z" fill="url(#pe${u})" stroke="#8fb3c4" stroke-opacity=".35"/><path d="M90 39L92 20L75 30Z" fill="#5b2b3d"/></g>
+      <path d="M60 24C36 24 17 38 17 56C17 74 37 85 60 85C83 85 103 74 103 56C103 38 84 24 60 24Z" fill="url(#ca${u})" stroke="#8fb3c4" stroke-opacity=".3"/>
+      <path d="M18 58L9 62L19 68ZM102 58L111 62L101 68Z" fill="#10151a"/>
+      <path d="M60 28v10M51 29.500l1.800 8M69 29.500l-1.800 8" stroke="#1b2127" stroke-width="2.600" stroke-linecap="round" opacity=".7"/>
+      <ellipse cx="60" cy="68" rx="16" ry="11.500" fill="#2b333a"/>
+      <g class="c-ojo"><ellipse cx="42" cy="52" rx="8.600" ry="9.800" fill="#f6f1d0" stroke="#05080b" stroke-opacity=".5" stroke-width=".8"/><ellipse cx="43" cy="53" rx="6.400" ry="8" fill="url(#ir${u})"/><ellipse cx="43" cy="53" rx="3" ry="6" fill="#050607"/><circle cx="40.500" cy="49" r="2.500" fill="#fff"/><circle cx="45.500" cy="57.500" r="1.200" fill="#fff" opacity=".85"/><path d="M33 46.500Q42 40 51 46.500" fill="none" stroke="#0a0d10" stroke-width="1.800" stroke-linecap="round"/></g>
+      <g class="c-ojo"><ellipse cx="78" cy="52" rx="8.600" ry="9.800" fill="#f6f1d0" stroke="#05080b" stroke-opacity=".5" stroke-width=".8"/><ellipse cx="77" cy="53" rx="6.400" ry="8" fill="url(#ir${u})"/><ellipse cx="77" cy="53" rx="3" ry="6" fill="#050607"/><circle cx="74.500" cy="49" r="2.500" fill="#fff"/><circle cx="79.500" cy="57.500" r="1.200" fill="#fff" opacity=".85"/><path d="M69 46.500Q78 40 87 46.500" fill="none" stroke="#0a0d10" stroke-width="1.800" stroke-linecap="round"/></g>
+      ${felizOjos(53)}${mejillas(68, '#000000')}
+      <path d="M55.500 61Q60 57.500 64.500 61Q62.500 66 60 66Q57.500 66 55.500 61Z" fill="#9a6a7a" stroke="#4a2230" stroke-width=".6"/><path d="M60 66v3.500M60 69.500Q55 74 50.500 70.500M60 69.500Q65 74 69.500 70.500" fill="none" stroke="#9fb7c2" stroke-width="1.600" stroke-linecap="round"/>
+      ${bigotes('#a9c0ca')}</g>${corazon}</svg>`);
+  if (tipo === 'cuervo') return svgDesdeTexto(`<svg ${X}><defs>
+    <linearGradient id="pl${u}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#46535f"/><stop offset=".45" stop-color="#171d23"/><stop offset="1" stop-color="#07090c"/></linearGradient>
+    <linearGradient id="al${u}" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#2d3943"/><stop offset="1" stop-color="#05070a"/></linearGradient>
+    <radialGradient id="so${u}"><stop offset="0" stop-color="#000" stop-opacity=".45"/><stop offset="1" stop-color="#000" stop-opacity="0"/></radialGradient></defs>
+    <ellipse cx="60" cy="134" rx="44" ry="6" fill="url(#so${u})"/>
+    <path d="M8 121Q58 111 112 120L112 127Q58 119 8 128Z" fill="#2b2118" stroke="#0a0705" stroke-width="1"/><circle cx="110" cy="123" r="4.500" fill="#3a2d21" stroke="#0a0705"/><path d="M30 118q6 4 14 2M82 118q6 3 12 1" stroke="#4a3a2a" stroke-width="1.500" fill="none" stroke-linecap="round"/>
+    <g class="c-cola"><path d="M70 96L92 130L84 131L79 124L74 133L66 108Z" fill="url(#al${u})" stroke="#8fb3c4" stroke-opacity=".35" stroke-width=".8"/></g>
+    <g class="c-cuerpo"><path d="M52 108v12M68 108v12" stroke="#33383d" stroke-width="3.200" stroke-linecap="round"/><path d="M47 120l-4 3M52 121l0 4M57 120l3 3M63 120l-3 3M68 121v4M73 120l4 3" stroke="#33383d" stroke-width="2" stroke-linecap="round"/>
+      <path d="M60 50C33 52 27 88 39 108C47 119 73 119 81 108C93 88 87 52 60 50Z" fill="url(#pl${u})" stroke="#8fb3c4" stroke-opacity=".4" stroke-width="1"/>
+      <path d="M50 64q-6 20 0 38M70 64q6 20 0 38" fill="none" stroke="#5f7482" stroke-opacity=".35" stroke-width="1.200"/><path d="M44 78q4 3 8 2M68 86q4 3 8 2M46 94q4 3 8 2M66 99q3 2 7 1" fill="none" stroke="#7f97a6" stroke-opacity=".4" stroke-width="1"/></g>
+    <g class="c-ala-i"><path d="M36 64C16 78 18 110 44 116C38 98 42 82 54 70Z" fill="url(#al${u})" stroke="#8fb3c4" stroke-opacity=".4" stroke-width=".9"/><path d="M30 80q8 4 12 14M26 92q9 3 14 12M33 70q8 3 12 11" fill="none" stroke="#6c8494" stroke-opacity=".45" stroke-width="1"/></g>
+    <g class="c-ala-d"><path d="M84 64C104 78 102 110 76 116C82 98 78 82 66 70Z" fill="url(#al${u})" stroke="#8fb3c4" stroke-opacity=".4" stroke-width=".9"/><path d="M90 80q-8 4-12 14M94 92q-9 3-14 12M87 70q-8 3-12 11" fill="none" stroke="#6c8494" stroke-opacity=".45" stroke-width="1"/></g>
+    <g class="c-collar"><path d="M43 62Q60 74 77 62" fill="none" stroke="#cfe2e5" stroke-width="1.800" stroke-dasharray="3 2.500" stroke-linecap="round"/><path d="M60 71v9M56.500 74.500h7" stroke="#cfe2e5" stroke-width="2.200" stroke-linecap="round" fill="none"/></g>
+    <g class="c-cabeza"><path d="M60 22C44 22 38 34 40 46C42 58 54 62 62 60C74 58 82 48 80 38C78 28 70 22 60 22Z" fill="url(#pl${u})" stroke="#8fb3c4" stroke-opacity=".45" stroke-width="1"/>
+      <path d="M46 28q6-6 14-6M52 24l2-5M58 22l1-6M64 23l3-5" fill="none" stroke="#7f97a6" stroke-opacity=".55" stroke-width="1.300" stroke-linecap="round"/>
+      <path d="M78 36L106 47L78 52Z" fill="#232a31" stroke="#8fb3c4" stroke-opacity=".5" stroke-width=".9"/><path d="M78 47L100 49.500L78 54Z" fill="#14191e" stroke="#8fb3c4" stroke-opacity=".35" stroke-width=".8"/><path d="M80 40L98 46.500" stroke="#9fb7c2" stroke-opacity=".5" stroke-width=".8"/>
+      <g class="c-ojo"><circle cx="66" cy="36" r="5.600" fill="#e0a63a" stroke="#0a0705" stroke-width="1"/><circle cx="66.500" cy="36" r="2.800" fill="#050607"/><circle cx="65" cy="34" r="1.500" fill="#fff"/></g>
+      <g class="c-feliz" fill="none" stroke="#f3e9a8" stroke-width="2.400" stroke-linecap="round"><path d="M61 37Q66 31 71 37"/></g></g>${corazon}</svg>`);
   return svgDesdeTexto(`<svg ${X}><defs>
-    <radialGradient id="au${u}"><stop offset="0" stop-color="#e8ffe9" stop-opacity=".75"/><stop offset="1" stop-color="#e8ffe9" stop-opacity="0"/></radialGradient>
-    <linearGradient id="cu${u}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffffff"/><stop offset=".55" stop-color="#dcf8e6"/><stop offset="1" stop-color="#bfeed3" stop-opacity=".55"/></linearGradient>
-    <linearGradient id="ho${u}" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#b6ec80"/><stop offset="1" stop-color="#4aa65a"/></linearGradient></defs>
-    <circle class="c-aura" cx="60" cy="78" r="56" fill="url(#au${u})"/>
-    <g class="c-cuerpo"><g transform="translate(0 8)"><path d="M60 22C33 22 22 50 24 80C25 100 20 116 13 126Q23 121 30 129Q38 119 46 129Q53 120 60 129Q67 120 74 129Q82 119 90 129Q97 121 107 126C100 116 95 100 96 80C98 50 87 22 60 22Z" fill="url(#cu${u})" stroke="#9fd8b6" stroke-width="1" stroke-opacity=".8"/>
-      <ellipse cx="34" cy="96" rx="8" ry="5" fill="#8fcf8f" opacity=".35"/><ellipse cx="88" cy="104" rx="7" ry="4" fill="#8fcf8f" opacity=".3"/><ellipse cx="40" cy="108" rx="5" ry="3" fill="#8fcf8f" opacity=".3"/>
-      <path d="M33 58C38 36 54 30 66 34" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" opacity=".8"/>
-      <ellipse cx="22" cy="84" rx="7" ry="9" fill="url(#cu${u})" stroke="#9fd8b6" stroke-width=".8" transform="rotate(14 22 84)"/><ellipse cx="98" cy="84" rx="7" ry="9" fill="url(#cu${u})" stroke="#9fd8b6" stroke-width=".8" transform="rotate(-14 98 84)"/>
-      <g class="c-ojo"><ellipse cx="46" cy="64" rx="6.400" ry="8.400" fill="#26352f"/><circle cx="43.800" cy="60.500" r="2.700" fill="#fff"/><circle cx="48.500" cy="68" r="1.200" fill="#fff" opacity=".85"/></g>
-      <g class="c-ojo"><ellipse cx="74" cy="64" rx="6.400" ry="8.400" fill="#26352f"/><circle cx="71.800" cy="60.500" r="2.700" fill="#fff"/><circle cx="76.500" cy="68" r="1.200" fill="#fff" opacity=".85"/></g>
-      <g class="c-feliz" fill="none" stroke="#26352f" stroke-width="2.600" stroke-linecap="round"><path d="M39 66Q46 57 53 66"/><path d="M67 66Q74 57 81 66"/></g>
-      <ellipse cx="35" cy="76" rx="6.500" ry="3.800" fill="#ff9fb5" opacity=".5"/><ellipse cx="85" cy="76" rx="6.500" ry="3.800" fill="#ff9fb5" opacity=".5"/>
-      <path d="M55.500 78Q60 84 64.500 78" fill="none" stroke="#26352f" stroke-width="1.800" stroke-linecap="round"/></g></g>
-    <g class="c-brote"><path d="M60 31Q58 20 64 12" fill="none" stroke="#5bb064" stroke-width="2.600" stroke-linecap="round"/>
-      <path d="M63 14C68 3 82 3 86 10C80 18 68 19 63 14Z" fill="url(#ho${u})" stroke="#3e8f4d" stroke-width=".8"/><path d="M65 14Q74 10 83 10" stroke="#e2ffc9" stroke-width=".9" fill="none"/>
-      <path d="M59 22C52 14 42 15 38 21C43 28 54 28 59 22Z" fill="url(#ho${u})" stroke="#3e8f4d" stroke-width=".8"/><path d="M57 22Q48 20 41 21" stroke="#e2ffc9" stroke-width=".9" fill="none"/></g>
-    <circle class="c-luz l1" cx="16" cy="40" r="2.600" fill="#fff9b0"/><circle class="c-luz l2" cx="106" cy="52" r="2.200" fill="#fff9b0"/><circle class="c-luz l3" cx="100" cy="22" r="1.800" fill="#e8ffe9"/>${corazon}</svg>`);
+    <radialGradient id="au${u}"><stop offset="0" stop-color="#bfe6f0" stop-opacity=".5"/><stop offset="1" stop-color="#bfe6f0" stop-opacity="0"/></radialGradient>
+    <linearGradient id="cu${u}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffffff"/><stop offset=".55" stop-color="#d4e4e8"/><stop offset="1" stop-color="#a8c0c8" stop-opacity=".45"/></linearGradient>
+    <radialGradient id="fl${u}" cx=".5" cy=".75" r=".7"><stop offset="0" stop-color="#fff9d0"/><stop offset=".5" stop-color="#ffc76a"/><stop offset="1" stop-color="#ff8a2a" stop-opacity="0"/></radialGradient></defs>
+    <circle class="c-aura" cx="60" cy="80" r="56" fill="url(#au${u})"/>
+    <g class="c-flota"><g class="c-cuerpo"><path d="M60 14C36 14 24 36 25 66C26 92 20 112 11 126Q21 120 28 130Q36 120 44 130Q52 120 60 130Q68 120 76 130Q84 120 92 130Q99 120 109 126C100 112 94 92 95 66C96 36 84 14 60 14Z" fill="url(#cu${u})" stroke="#8fb3c4" stroke-opacity=".7" stroke-width="1"/>
+      <g fill="none" stroke="#9db6bf" stroke-opacity=".8" stroke-width="1"><circle cx="19" cy="126" r="2.600"/><circle cx="36" cy="127" r="2.600"/><circle cx="52" cy="127" r="2.600"/><circle cx="68" cy="127" r="2.600"/><circle cx="84" cy="127" r="2.600"/><circle cx="101" cy="126" r="2.600"/></g>
+      <path d="M32 50C36 32 50 24 62 26" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" opacity=".8"/>
+      <path d="M60 22C44 22 38 36 38 52C38 66 48 72 60 72C72 72 82 66 82 52C82 36 76 22 60 22Z" fill="#0b1015" stroke="#8fb3c4" stroke-opacity=".6" stroke-width="1.200"/>
+      <g class="c-ojo"><ellipse cx="50" cy="52" rx="5" ry="7" fill="#d8f6ff"/><ellipse cx="70" cy="52" rx="5" ry="7" fill="#d8f6ff"/><ellipse cx="50" cy="53" rx="2" ry="3.500" fill="#12202a"/><ellipse cx="70" cy="53" rx="2" ry="3.500" fill="#12202a"/></g>
+      <g class="c-feliz" fill="none" stroke="#d8f6ff" stroke-width="2.600" stroke-linecap="round"><path d="M44 54Q50 46 56 54"/><path d="M64 54Q70 46 76 54"/></g>
+      <path d="M55 64Q60 68 65 64" fill="none" stroke="#d8f6ff" stroke-width="1.600" stroke-linecap="round" opacity=".8"/>
+      <path d="M60 82v14M54 87h12" stroke="#7d8d94" stroke-width="2.200" stroke-linecap="round"/>
+      <ellipse cx="34" cy="92" rx="8" ry="6" fill="url(#cu${u})" stroke="#8fb3c4" stroke-opacity=".6" stroke-width=".9"/><ellipse cx="86" cy="92" rx="8" ry="6" fill="url(#cu${u})" stroke="#8fb3c4" stroke-opacity=".6" stroke-width=".9"/>
+      <rect x="29" y="82" width="9" height="26" rx="3" fill="#efe8d6" stroke="#6b6350" stroke-width=".8" transform="translate(-4 0)"/><path d="M29 82v-2" stroke="#222" stroke-width="1.200"/>
+      <g class="c-llama"><path d="M25 74c-5 5-5 8 0 10 5-2 5-5 0-10z" fill="url(#fl${u})" style="filter:drop-shadow(0 0 5px #ffb455)"/></g></g></g>
+    <circle class="c-luz l1" cx="14" cy="44" r="2.200" fill="#d8f6ff"/><circle class="c-luz l2" cx="106" cy="56" r="1.900" fill="#d8f6ff"/><circle class="c-luz l3" cx="98" cy="22" r="1.600" fill="#fff"/>${corazon}</svg>`);
 }
-const FRASES = ['¡Qué buena canción!', 'Tu jardín se ve precioso hoy', '¿Bailamos?', 'Me gusta escuchar contigo', 'Respira hondo y disfruta', '¡Mira cuántas flores!', 'Esta me encanta'];
+const FRASES = ['Que suene la noche', 'La luna escucha contigo', 'Una más, y luego otra', 'Hay belleza en la oscuridad', 'Enciende una vela por esta', 'Esta se queda en el alma', 'Quédate un rato'];
 function ponerCompanero() {
   for (const id of ['companero', 'companeroRep']) {
     const b = $(id);
@@ -1362,50 +1378,24 @@ function ponerCompanero() {
   }
 }
 
-/* ---------- Enredadera realista para la barra de progreso ---------- */
-const vidY = (x) => 20 + 7 * Math.sin(x / 23) + 3 * Math.sin(x / 8.5 + 1);
-function enredadera(ancho, viva) {
-  let sem = 11;
-  const azar = () => (sem = (sem * 16807) % 2147483647) / 2147483647;
+/* ---------- La cadena que marca el avance ---------- */
+function cadena(ancho, viva) {
   const f = (n) => n.toFixed(1);
-  const alto = 40;
-  // Tallo con grosor que se afina hacia la punta
-  const sup = [], inf = [];
-  for (let x = 0; x <= ancho; x += 3) {
-    const dy = vidY(x + 3) - vidY(x), len = Math.hypot(3, dy), g = (2.9 - 1.3 * (x / ancho)) / 2;
-    sup.push(`${f(x + (-dy / len) * g)} ${f(vidY(x) + (3 / len) * g)}`);
-    inf.push(`${f(x - (-dy / len) * g)} ${f(vidY(x) - (3 / len) * g)}`);
-  }
-  const tallo = `M${sup.join('L')}L${inf.reverse().join('L')}Z`;
-  const linea = (() => { let d = ''; for (let x = 0; x <= ancho; x += 3) d += `${x ? 'L' : 'M'}${f(x)} ${f(vidY(x) - 0.6)}`; return d; })();
-  let hojas = '', zarcillos = '', flores = '';
-  let lado = 1;
-  for (let x = 14, k = 0; x < ancho - 8; x += 17 + azar() * 12, k++) {
-    lado = -lado;
-    const y = vidY(x), a = Math.atan2(vidY(x + 3) - vidY(x), 3) * 180 / Math.PI;
-    const L = 10 + azar() * 6 + Math.sin((x / ancho) * Math.PI) * 3, w = L * 0.42;
-    const giro = a + lado * (52 + azar() * 22);
-    const forma = `M0 0C${f(L * 0.22)} ${f(-w)} ${f(L * 0.7)} ${f(-w * 0.95)} ${f(L)} 0C${f(L * 0.7)} ${f(w * 0.95)} ${f(L * 0.22)} ${f(w)} 0 0Z`;
-    if (viva) {
-      hojas += `<g transform="translate(${f(x)} ${f(y)}) rotate(${f(giro)})"><path d="${forma}" transform="translate(.8 1.2)" fill="#0b3a1a" opacity=".22"/><path d="${forma}" fill="url(#vh${k % 2})" stroke="#2f7a3c" stroke-width=".5"/><path d="M0 0L${f(L * 0.92)} 0M${f(L * 0.3)} 0L${f(L * 0.55)} ${f(-w * 0.62)}M${f(L * 0.3)} 0L${f(L * 0.55)} ${f(w * 0.62)}M${f(L * 0.55)} 0L${f(L * 0.78)} ${f(-w * 0.45)}M${f(L * 0.55)} 0L${f(L * 0.78)} ${f(w * 0.45)}" stroke="#d6f6a8" stroke-width=".5" fill="none" opacity=".8"/></g>`;
-    } else hojas += `<path d="${forma}" transform="translate(${f(x)} ${f(y)}) rotate(${f(giro)})" fill="#ffffff30"/>`;
-    if (k % 3 === 1) {
-      const gz = a - lado * (70 + azar() * 20), s = 0.8 + azar() * 0.5;
-      zarcillos += `<path transform="translate(${f(x + 4)} ${f(vidY(x + 4))}) rotate(${f(gz)}) scale(${f(s)})" d="M0 0q5-7 11-4q5 3 1 7q-4 3-6-1q-1-3 2-3" fill="none" stroke="${viva ? '#5fa653' : '#ffffff44'}" stroke-width="1.100" stroke-linecap="round"/>`;
+  const pasos = Math.floor((ancho - 12) / 12);
+  let cuerpo = '';
+  for (let i = 0; i < pasos; i++) {
+    const x = 10 + i * 12, y = 20 + Math.sin(i * 0.4) * 1.4;
+    if (i % 2 === 0) {
+      cuerpo += `<rect x="${f(x - 8)}" y="${f(y - 5)}" width="16" height="10" rx="5" fill="none" stroke="${viva ? 'url(#cm)' : '#3f4e56'}" stroke-width="${viva ? 2.200 : 1.800}"/>`;
+      if (viva) cuerpo += `<path d="M${f(x - 4)} ${f(y - 3.200)}h6" stroke="#fff" stroke-opacity=".8" stroke-width=".9" stroke-linecap="round"/>`;
+    } else {
+      cuerpo += `<rect x="${f(x - 2.200)}" y="${f(y - 6.500)}" width="4.400" height="13" rx="2.200" fill="${viva ? 'url(#cm)' : '#2e3a41'}" stroke="${viva ? '#05080b' : '#1f292e'}" stroke-width=".7"/>`;
     }
-    if (k % 5 === 3) {
-      const fx = x + 9, fy = vidY(fx) + lado * -9;
-      if (viva) {
-        flores += `<path d="M${f(fx)} ${f(vidY(fx))}Q${f(fx + lado * 2)} ${f((vidY(fx) + fy) / 2)} ${f(fx)} ${f(fy)}" stroke="#4f9a4a" stroke-width="1" fill="none"/><g transform="translate(${f(fx)} ${f(fy)}) rotate(${f(azar() * 70)})">${[0, 72, 144, 216, 288].map((r) => `<ellipse cx="0" cy="-3.100" rx="2" ry="3.100" fill="url(#vf)" transform="rotate(${r})"/>`).join('')}<circle r="1.600" fill="#ffd95a"/></g>`;
-      } else flores += `<ellipse cx="${f(fx)}" cy="${f(fy)}" rx="1.800" ry="2.800" fill="#ffffff44"/>`;
-    }
+    if (i % 8 === 7) cuerpo += `<circle cx="${f(x + 6)}" cy="${f(y)}" r="4.800" fill="${viva ? 'url(#cb)' : '#26323a'}" stroke="${viva ? '#05080b' : '#1f292e'}" stroke-width=".8"/>`;
   }
-  const defs = viva ? `<defs><linearGradient id="vt" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#8ccb6a"/><stop offset=".5" stop-color="#4f9a4a"/><stop offset="1" stop-color="#36713a"/></linearGradient>
-    <linearGradient id="vh0" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#4f9a4a"/><stop offset="1" stop-color="#a6e07a"/></linearGradient>
-    <linearGradient id="vh1" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#3f8a47"/><stop offset="1" stop-color="#8fd16c"/></linearGradient>
-    <radialGradient id="vf" cx=".5" cy=".8" r=".9"><stop offset="0" stop-color="#ff8fb1"/><stop offset="1" stop-color="#ffd6e3"/></radialGradient></defs>` : '';
-  return svgDesdeTexto(`<svg xmlns="http://www.w3.org/2000/svg" class="${viva ? 'vid-viva' : 'vid-seca'}" viewBox="0 0 ${ancho} ${alto}" aria-hidden="true">${defs}
-    ${zarcillos}<path d="${tallo}" fill="${viva ? 'url(#vt)' : '#ffffff40'}"/>${viva ? `<path d="${linea}" stroke="#d6f6a8" stroke-width=".7" fill="none" opacity=".55"/>` : ''}${hojas}${flores}</svg>`);
+  const defs = viva ? `<defs><linearGradient id="cm" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffffff"/><stop offset=".5" stop-color="#b9c9ce"/><stop offset="1" stop-color="#6c7f87"/></linearGradient>
+    <radialGradient id="cb" cx=".35" cy=".3" r=".8"><stop offset="0" stop-color="#ffffff"/><stop offset=".6" stop-color="#9eb0b6"/><stop offset="1" stop-color="#3f5058"/></radialGradient></defs>` : '';
+  return svgDesdeTexto(`<svg xmlns="http://www.w3.org/2000/svg" class="${viva ? 'vid-viva' : 'vid-seca'}" viewBox="0 0 ${ancho} 40" aria-hidden="true">${defs}${cuerpo}</svg>`);
 }
 function armarEnredadera() {
   const b = $('barraViva');
@@ -1413,12 +1403,12 @@ function armarEnredadera() {
   if (Number(b.dataset.w) === w) return;
   b.dataset.w = w;
   b.querySelectorAll(':scope > svg').forEach((s) => s.remove());
-  b.prepend(enredadera(w, false), enredadera(w, true));
+  b.prepend(cadena(w, false), cadena(w, true));
 }
 addEventListener('resize', () => armarEnredadera());
 
-/* --- Sonidos de naturaleza: se crean en el teléfono --- */
-const SONIDOS = { lluvia: 'Lluvia', grillos: 'Grillos', arroyo: 'Arroyo' };
+/* --- Sonidos de la capilla: se crean en el teléfono --- */
+const SONIDOS = { lluvia: 'Lluvia', viento: 'Viento', organo: 'Órgano lejano' };
 let sonidoActual = '';
 function crearSonido(tipo) {
   const hz = 22050, largo = hz * 12, mezcla = hz;
@@ -1429,17 +1419,14 @@ function crearSonido(tipo) {
     if (tipo === 'lluvia') {
       a += 0.35 * (r - a);
       x[i] = a * 0.35 + (Math.random() < 0.0015 ? r * 0.5 : 0);
-    } else if (tipo === 'arroyo') {
-      a += 0.12 * (r - a);
-      b += 0.02 * (a - b);
-      x[i] = (a - b) * (0.7 + 0.2 * Math.sin(t * 2.1) + 0.15 * Math.sin(t * 7.3));
+    } else if (tipo === 'viento') {
+      a += 0.05 * (r - a);
+      b += 0.012 * (a - b);
+      x[i] = (a - b) * 2.4 * (0.55 + 0.35 * Math.sin(t * 0.52) + 0.2 * Math.sin(t * 1.37 + 1));
     } else {
-      a += 0.02 * (r - a);
-      const canto = (f, ritmo, fase) => {
-        const c = (t * ritmo + fase) % 1;
-        return c < 0.35 && Math.sin(t * 2 * Math.PI * 28) > 0 ? Math.sin(t * 2 * Math.PI * f) * Math.sin((c / 0.35) * Math.PI) : 0;
-      };
-      x[i] = a * 0.15 + canto(4300, 1.25, 0) * 0.16 + canto(3850, 0.75, 0.4) * 0.09;
+      const tr = 0.75 + 0.25 * Math.sin(t * 2.2);
+      x[i] = tr * (0.10 * Math.sin(t * 2 * Math.PI * 55) + 0.07 * Math.sin(t * 2 * Math.PI * 82.41) + 0.06 * Math.sin(t * 2 * Math.PI * 110)
+        + 0.04 * Math.sin(t * 2 * Math.PI * 130.81) + 0.025 * Math.sin(t * 2 * Math.PI * 164.81)) + r * 0.004;
     }
   }
   // Fundir el final con el principio para que la repetición no se note
@@ -1468,26 +1455,26 @@ function sonar(tipo) {
 /* --- Logros --- */
 const totalOidas = () => Object.values(conteo).reduce((s, n) => s + n, 0);
 const LOGROS = [
-  ['Primera semilla', 'Escucha una canción', () => totalOidas(), 1],
-  ['Manos verdes', '10 canciones plantadas: desbloquea la flor de cristal', () => plantadas().length, 10, 'cristal'],
-  ['Corazón floreciente', '5 favoritas: desbloquea la flor dorada', () => favoritas.size, 5, 'dorada'],
-  ['Alma melómana', '100 reproducciones: desbloquea la flor de luna', () => totalOidas(), 100, 'lunar'],
+  ['Primera vela', 'Escucha una canción', () => totalOidas(), 1],
+  ['Manos de cera', '10 canciones encendidas: desbloquea el sello de vitral', () => plantadas().length, 10, 'vitral'],
+  ['Corazón de brasa', '5 favoritas: desbloquea el sello de corona', () => favoritas.size, 5, 'corona'],
+  ['Alma melómana', '100 reproducciones: desbloquea el sello de eclipse', () => totalOidas(), 100, 'eclipse'],
   ['Cápsula del tiempo', 'Guarda 3 recuerdos', () => Object.values(notas).flat().length, 3],
-  ['Bosque entero', '50 canciones plantadas', () => plantadas().length, 50],
+  ['Catedral entera', '50 canciones encendidas', () => plantadas().length, 50],
 ];
 const logrados = () => LOGROS.filter(([, , valor, meta]) => valor() >= meta);
 const florLibre = (f) => !LOGROS.some((l) => l[4] === f) || logrados().some((l) => l[4] === f);
 
 function elegirFlor(p) {
   const actual = p ? estilo.flores[p.id] : estilo.flor;
-  hoja(p ? `La flor de "${p.titulo}"` : 'Tu flor',
+  hoja(p ? `El sello de "${p.titulo}"` : 'Tu sello',
     ...Object.entries(FLORES).map(([k, n]) => item(florLibre(k) ? n : `${n} (bloqueada)`, () => {
       if (!florLibre(k)) return aviso('Se desbloquea con un logro');
       if (p) estilo.flores[p.id] = k; else estilo.flor = k;
       cerrarHoja();
       elegir('flores', estilo.flores);
     }, actual === k)),
-    p && item('Usar mi flor de siempre', () => { delete estilo.flores[p.id]; cerrarHoja(); elegir('flores', estilo.flores); }));
+    p && item('Usar mi sello de siempre', () => { delete estilo.flores[p.id]; cerrarHoja(); elegir('flores', estilo.flores); }));
 }
 
 /* --- Portadas y macetas --- */
@@ -1521,20 +1508,20 @@ function cambiarPortada(p) {
     aviso('Portada cambiada', 2000);
   });
 }
-const MACETAS = { barro: ['Barro', '#d98b6a'], cerezo: ['Cerezo', '#f2a9bd'], musgo: ['Musgo', '#8fae72'], cielo: ['Cielo', '#93bfe0'], lavanda: ['Lavanda', '#b7a3e0'] };
+const MACETAS = { barro: ['Plata', '#aab8be'], cerezo: ['Sangre', '#b3263a'], musgo: ['Hiedra', '#4f7a5a'], cielo: ['Hielo', '#8fc4d8'], lavanda: ['Amatista', '#8d6fd0'] };
 function maceta(l) {
   if (l.foto) return crear('img', { className: 'maceta', src: l.foto, alt: '' });
   const color = (MACETAS[l.maceta] || MACETAS.barro)[1];
-  const hoja_ = 'M22 24Q6 22 5 9q15 0 17 15zM22 24q16-2 17-15-15 0-17 15z';
-  const e = svg('svg', { viewBox: '0 0 44 48', class: 'maceta', 'aria-hidden': 'true' },
-    svg('path', { d: hoja_, fill: '#7fb069' }), svg('circle', { cx: 22, cy: 12, r: 6, fill: '#ffd66b' }),
-    svg('path', { d: 'M8 24h28v6H8zM11 30h22l-4 16H15z', fill: color }));
-  return e;
+  return svg('svg', { viewBox: '0 0 44 44', class: 'maceta', 'aria-hidden': 'true' },
+    svg('circle', { cx: 22, cy: 22, r: 20, fill: '#0b1318', stroke: color, 'stroke-width': 1.500 }),
+    svg('circle', { cx: 22, cy: 22, r: 16, fill: 'none', stroke: color, 'stroke-width': .7, opacity: .6 }),
+    svg('path', { d: 'M22 9v26M14 17h16', stroke: color, 'stroke-width': 2.400, 'stroke-linecap': 'round' }),
+    svg('circle', { cx: 22, cy: 17, r: 2, fill: '#0b1318', stroke: color }));
 }
 function decorarLista(l) {
   const aplicar = () => { guardarListas(); cerrarHoja(); pintar(); };
   hoja('Decorar esta lista',
-    ...Object.entries(MACETAS).map(([k, [n]]) => item(`Maceta de ${n.toLowerCase()}`, () => { l.maceta = k; l.foto = ''; aplicar(); }, !l.foto && l.maceta === k)),
+    ...Object.entries(MACETAS).map(([k, [n]]) => item(`Sello ${n.toLowerCase()}`, () => { l.maceta = k; l.foto = ''; aplicar(); }, !l.foto && l.maceta === k)),
     item('Poner una foto como portada', () => { cerrarHoja(); pedirImagen((datos) => { l.foto = datos; aplicar(); }); }, !!l.foto));
 }
 
@@ -1542,7 +1529,7 @@ function decorarLista(l) {
 let pestana = 'El ambiente';
 function vistaPersonalizar(c) {
   $('titulo').textContent = 'Mi estilo';
-  const PESTANAS = ['El ambiente', 'El jardín', 'El reproductor', 'Lo tuyo'];
+  const PESTANAS = ['El ambiente', 'El altar', 'El reproductor', 'Lo tuyo'];
   c.append(crear('div', { className: 'fichas pestanas' }, ...PESTANAS.map((n) => crear('button', {
     className: 'ficha' + (pestana === n ? ' elegida' : ''), textContent: n.replace(/^(El|Lo) /, '').replace(/^./, (x) => x.toUpperCase()),
     onclick: () => { pestana = n; pintar(); } }))));
@@ -1558,20 +1545,20 @@ function vistaPersonalizar(c) {
   const boton = (texto, onclick) => crear('button', { className: 'ficha', textContent: texto, onclick });
 
   const volumen = crear('input', { type: 'range', min: 0, max: 1, step: 0.05, value: leer('volumenAmbiente', 0.4) });
-  volumen.setAttribute('aria-label', 'Volumen del sonido de naturaleza');
+  volumen.setAttribute('aria-label', 'Volumen del sonido ambiente');
   volumen.oninput = () => { $('ambiente').volume = volumen.value; guardar('volumenAmbiente', Number(volumen.value)); };
 
   c.append(...[
     grupo('El ambiente',
-      opciones('mundo', 'Mundo'), opciones('estacion', 'Estación'), opciones('color', 'Tu color'),
-      crear('p', { className: 'rotulo', textContent: 'Sonidos de naturaleza' }),
+      opciones('mundo', 'Escenario'), opciones('estacion', 'Atmósfera'), opciones('color', 'Tu color'),
+      crear('p', { className: 'rotulo', textContent: 'Sonidos de la capilla' }),
       crear('div', { className: 'fichas' }, ...[['', 'Silencio'], ...Object.entries(SONIDOS)].map(([k, n]) =>
         crear('button', { className: 'ficha' + (sonidoActual === k ? ' elegida' : ''), textContent: n, onclick: () => { sonar(k); pintar(); } }))),
       volumen,
       boton('Usar una foto mía de fondo', () => $('inFoto').click()),
       leer('foto', '') && boton('Quitar mi foto', () => { try { localStorage.removeItem('foto'); } catch {} aplicarFondo(''); pintar(); })),
-    grupo('El jardín',
-      crear('div', { className: 'fichas' }, boton(`Tu flor: ${FLORES[estilo.flor]}`, () => elegirFlor()), boton('Ver mi jardín', () => ir('jardin'))),
+    grupo('El altar',
+      crear('div', { className: 'fichas' }, boton(`Tu sello: ${FLORES[estilo.flor]}`, () => elegirFlor()), boton('Ver mi capilla', () => ir('jardin'))),
       opciones('companero', 'Compañero'),
       crear('p', { className: 'rotulo', textContent: `Logros: ${logrados().length} de ${LOGROS.length}` }),
       ...LOGROS.map(([nombre, como, valor, meta]) => crear('div', { className: 'logro' + (valor() >= meta ? ' ganado' : '') },
@@ -1736,7 +1723,7 @@ function ruleta() {
     tic();
   };
   otra.onclick = girar;
-  abrirCapa('ruleta', () => clearTimeout(reloj), crear('p', { textContent: 'Ruleta de semillas' }), img, nombre, otra);
+  abrirCapa('ruleta', () => clearTimeout(reloj), crear('p', { textContent: 'Ruleta del destino' }), img, nombre, otra);
   girar();
 }
 
@@ -1774,7 +1761,7 @@ function modoDormir() {
   hoja('Modo dormir', ...[15, 30, 45, 60].map((m) => item(`${m} minutos`, empezar(m))));
 }
 
-/* ---------- Concentración: cada sesión planta un árbol ---------- */
+/* ---------- Concentración: cada sesión enciende una vela ---------- */
 function concentracion() {
   const elegir_ = (min) => hoja(`${min} minutos de calma`,
     item('Con sonido de lluvia', hacer(() => sesion(min, true)), true),
@@ -1783,23 +1770,28 @@ function concentracion() {
     const fin = Date.now() + min * 60000;
     if (lluvia) { audio.pause(); sonar('lluvia'); }
     const reloj = crear('h2', { className: 'cuenta' });
-    const planta = svg('svg', { viewBox: '0 0 120 140', class: 'creciendo', fill: 'none' },
-      svg('path', { d: 'M56 138l2-62h4l2 62z', fill: '#8a6248' }),
-      ...[[60, 52, 32], [36, 72, 21], [85, 70, 22], [60, 28, 22]].map(([cx, cy, r], k) => svg('circle', { cx, cy, r, fill: k % 2 ? '#8cc474' : '#6fa862' })),
-      ...[[45, 48], [75, 40], [70, 74], [36, 76], [62, 22]].map(([cx, cy]) => svg('circle', { cx, cy, r: 4, fill: '#ffc4d6' })));
+    const cera = svg('rect', { x: 42, y: 40, width: 36, height: 90, rx: 3, fill: '#efe8d6', stroke: '#07090c', 'stroke-width': 1.500 });
+    const gota = svg('path', { d: 'M42 52q9 12 18 5t18 8', fill: 'none', stroke: '#c9c0a6', 'stroke-width': 2 });
+    const llamita = svg('path', { class: 'llama-c', d: 'M60 8c-8 10-10 16-10 22a10 10 0 0 0 20 0c0-6-2-12-10-22z', fill: '#ffb84d', style: 'filter:drop-shadow(0 0 12px #ffb455)' });
+    const grupoLlama = svg('g', {}, llamita);
+    const planta = svg('svg', { viewBox: '0 0 120 150', class: 'creciendo', fill: 'none' },
+      svg('path', { d: 'M28 140h64l-8-12H36z', fill: '#8da0a8', stroke: '#07090c' }), cera, gota, grupoLlama);
     let terminado = false, intervalo;
     const tic = () => {
       const quedan = Math.max(0, fin - Date.now());
       reloj.textContent = tiempo(Math.ceil(quedan / 1000));
-      planta.style.scale = String(0.2 + 0.8 * (1 - quedan / (min * 60000)));
+      const resto = quedan / (min * 60000), alto = 14 + 76 * resto;
+      cera.setAttribute('y', 130 - alto); cera.setAttribute('height', alto);
+      gota.setAttribute('transform', `translate(0 ${(90 - alto).toFixed(1)})`);
+      grupoLlama.setAttribute('transform', `translate(0 ${(90 - alto).toFixed(1)})`);
       if (!quedan && !terminado) {
         terminado = true;
         clearInterval(intervalo);
         arboles.push({ fecha: Date.now(), minutos: min });
         guardar('arboles', arboles);
         if (lluvia) sonar('');
-        reloj.textContent = '¡Árbol plantado!';
-        aviso('Un árbol nuevo crece en tu jardín', 5000);
+        reloj.textContent = 'Vela consumida';
+        aviso('Una vela nueva arde en tu capilla', 5000);
       }
     };
     intervalo = setInterval(tic, 500);
@@ -1807,9 +1799,9 @@ function concentracion() {
       clearInterval(intervalo);
       $('ambiente').removeEventListener('timeupdate', tic);
       if (lluvia) sonar('');
-      if (!terminado) aviso('Sesión cancelada: el árbol no llegó a crecer', 3000);
-    }, crear('p', { textContent: 'Respira. Tu árbol está creciendo.' }), planta, reloj,
-    crear('small', { textContent: `Árboles plantados: ${arboles.length}` }));
+      if (!terminado) aviso('Sesión cancelada: la vela se apagó', 3000);
+    }, crear('p', { textContent: 'Respira. Tu vela está ardiendo.' }), planta, reloj,
+    crear('small', { textContent: `Velas encendidas: ${arboles.length}` }));
     // Si la pantalla se apaga, el sonido sigue marcando el paso
     $('ambiente').addEventListener('timeupdate', tic);
     tic();
@@ -1907,54 +1899,78 @@ function gestos(marco) {
 
 /* ---------- Postales para compartir ---------- */
 async function lienzoPostal(titulo, subtitulo, frase, canciones) {
-  await Promise.all(['64px "Cristal Script"', '32px "Cristal Sans"'].map((f) => document.fonts.load(f))).catch(() => {});
+  await Promise.all(['64px "Cristal Capitel"', '32px "Cristal Texto"', '40px "Cristal Negra"'].map((f) => document.fonts.load(f))).catch(() => {});
   const W = 1080, H = 1350;
   const c = Object.assign(document.createElement('canvas'), { width: W, height: H });
   const g = c.getContext('2d');
   const fondo = g.createLinearGradient(0, 0, 0, H);
-  ['#2e5a49', '#4d7c5c', '#173325'].forEach((col, i) => fondo.addColorStop(i / 2, col));
+  [[0, '#12303c'], [0.55, '#08141a'], [1, '#020405']].forEach(([o, col]) => fondo.addColorStop(o, col));
   g.fillStyle = fondo; g.fillRect(0, 0, W, H);
-  g.textAlign = 'center'; g.fillStyle = '#fff';
+  const brillo = g.createRadialGradient(W / 2, 330, 20, W / 2, 330, 640);
+  brillo.addColorStop(0, 'rgba(150,205,220,.38)'); brillo.addColorStop(1, 'rgba(150,205,220,0)');
+  g.fillStyle = brillo; g.fillRect(0, 0, W, H);
+  // Rosetón tras la carátula
+  g.strokeStyle = 'rgba(207,226,229,.28)'; g.lineWidth = 2;
+  [470, 440, 250, 90].forEach((r) => { g.beginPath(); g.arc(W / 2, 430, r, 0, Math.PI * 2); g.stroke(); });
+  for (let i = 0; i < 12; i++) {
+    const a = (i / 12) * Math.PI * 2;
+    g.beginPath(); g.moveTo(W / 2 + Math.cos(a) * 90, 430 + Math.sin(a) * 90); g.lineTo(W / 2 + Math.cos(a) * 440, 430 + Math.sin(a) * 440); g.stroke();
+  }
+  g.textAlign = 'center'; g.fillStyle = '#ece8df';
   const texto = (t, y, fuente, max = W - 140) => {
     g.font = fuente;
     let s = String(t);
     while (s.length > 3 && g.measureText(s).width > max) s = `${s.slice(0, -2).trimEnd()}…`;
     g.fillText(s, W / 2, y);
   };
+  const arco = (x, y, w, h) => {
+    g.beginPath(); g.moveTo(x, y + h); g.lineTo(x, y + h * 0.4);
+    g.bezierCurveTo(x, y + h * 0.2, x + w * 0.3, y + h * 0.07, x + w * 0.5, y);
+    g.bezierCurveTo(x + w * 0.7, y + h * 0.07, x + w, y + h * 0.2, x + w, y + h * 0.4);
+    g.lineTo(x + w, y + h); g.closePath();
+  };
   const imagen = canciones[0] ? await new Promise((ok) => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => ok(null); i.src = portada(canciones[0]); }) : null;
+  const ax = 280, ay = 130, aw = 520, ah = 604;
+  const plata = g.createLinearGradient(0, ay, 0, ay + ah);
+  plata.addColorStop(0, '#f2f6f6'); plata.addColorStop(0.4, '#93a0a8'); plata.addColorStop(1, '#26343b');
+  g.save(); arco(ax - 12, ay - 12, aw + 24, ah + 12); g.fillStyle = plata; g.shadowColor = 'rgba(0,0,0,.7)'; g.shadowBlur = 50; g.fill(); g.restore();
+  g.save(); arco(ax, ay, aw, ah); g.clip();
   if (imagen) {
-    const lado = 620, x = (W - lado) / 2, y = 90, m = Math.min(imagen.width, imagen.height) || 100;
-    g.save(); g.beginPath(); g.roundRect(x, y, lado, lado, 48); g.clip();
-    g.drawImage(imagen, (imagen.width - m) / 2, (imagen.height - m) / 2, m, m, x, y, lado, lado);
-    g.restore();
-  }
-  texto(titulo, 800, '68px "Cristal Script"');
-  texto(subtitulo, 860, '34px "Cristal Sans"');
+    const razon = aw / ah, sw = Math.min(imagen.width, imagen.height * razon), sh = sw / razon;
+    g.drawImage(imagen, (imagen.width - sw) / 2, (imagen.height - sh) / 2, sw, sh, ax, ay, aw, ah);
+  } else { g.fillStyle = '#0b171d'; g.fillRect(ax, ay, aw, ah); }
+  g.restore();
+  g.fillStyle = '#cfe2e5'; g.fillRect(W / 2 - 3, ay - 52, 6, 40); g.fillRect(W / 2 - 14, ay - 42, 28, 6);
+  g.fillStyle = '#ece8df';
+  g.letterSpacing = '7px';
+  texto(String(titulo).toUpperCase(), 830, '60px "Cristal Capitel"');
+  g.letterSpacing = '0px';
+  g.fillStyle = '#9fb0b6';
+  texto(subtitulo, 890, 'italic 36px "Cristal Texto"');
   const palabras = String(frase || '').split(/\s+/).filter(Boolean);
   const renglones = [''];
-  g.font = 'italic 34px "Cristal Sans"';
+  g.font = 'italic 36px "Cristal Texto"';
   for (const w of palabras) {
     const prueba = `${renglones.at(-1)} ${w}`.trim();
     if (g.measureText(prueba).width > W - 220 && renglones.at(-1)) renglones.push(w); else renglones[renglones.length - 1] = prueba;
   }
-  g.fillStyle = '#ffe9b8';
-  renglones.slice(0, 3).forEach((r, i) => texto(r, 940 + i * 48, 'italic 34px "Cristal Sans"'));
-  // Un jardín al pie con los colores de tus canciones
+  g.fillStyle = '#e6c368';
+  renglones.slice(0, 3).forEach((r, i) => texto(r, 970 + i * 50, 'italic 36px "Cristal Texto"'));
+  // Una fila de velas al pie con los colores de tus canciones
   for (let i = 0; i < 9; i++) {
     const p = canciones[i % Math.max(canciones.length, 1)];
     const tono = p ? await colorDe(p) : RESERVA[i % RESERVA.length];
-    const x = 90 + i * 112, y = 1170 + ((i * 37) % 70);
-    g.strokeStyle = '#a8d08d'; g.lineWidth = 7;
-    g.beginPath(); g.moveTo(x, H); g.quadraticCurveTo(x + 26, y + 90, x, y); g.stroke();
-    g.fillStyle = `hsl(${(tono + i * 9) % 360} 80% 78%)`;
-    for (let k = 0; k < 7; k++) {
-      const a = (k / 7) * Math.PI * 2;
-      g.beginPath(); g.ellipse(x + Math.cos(a) * 26, y + Math.sin(a) * 26, 28, 15, a, 0, Math.PI * 2); g.fill();
-    }
-    g.fillStyle = '#ffd66b'; g.beginPath(); g.arc(x, y, 17, 0, Math.PI * 2); g.fill();
+    const x = 90 + i * 112, alto = 70 + ((i * 37) % 60), y = H - alto - 40;
+    const halo = g.createRadialGradient(x, y - 22, 4, x, y - 22, 80);
+    halo.addColorStop(0, `hsla(${tono},80%,65%,.55)`); halo.addColorStop(1, `hsla(${tono},80%,65%,0)`);
+    g.fillStyle = halo; g.fillRect(x - 80, y - 102, 160, 160);
+    g.fillStyle = '#efe8d6'; g.fillRect(x - 13, y, 26, alto);
+    g.fillStyle = '#9aa7ad'; g.fillRect(x - 22, y + alto, 44, 8);
+    g.fillStyle = '#ffb84d'; g.beginPath(); g.ellipse(x, y - 17, 8, 17, 0, 0, Math.PI * 2); g.fill();
+    g.fillStyle = '#fff6c4'; g.beginPath(); g.ellipse(x, y - 13, 3.600, 9, 0, 0, Math.PI * 2); g.fill();
   }
   g.fillStyle = '#ffffffaa';
-  texto('Cristal', H - 28, '36px "Cristal Script"');
+  texto('Cristal', H - 6, '38px "Cristal Negra"');
   return c;
 }
 async function mostrarPostal(titulo, subtitulo, frase, canciones) {
@@ -1990,7 +2006,7 @@ function resumen(prefijo) {
 function vistaDiario(c) {
   const anio = mesDiario.getFullYear(), mes = mesDiario.getMonth();
   const prefijo = anualDiario ? `${anio}-` : claveDia(mesDiario).slice(0, 7);
-  const nombre = anualDiario ? `Tu ${anio} en flores` : mesDiario.toLocaleDateString('es-MX', { month: 'long', year: 'numeric' }).replace(/^./, (x) => x.toUpperCase());
+  const nombre = anualDiario ? `Tu ${anio} en velas` : mesDiario.toLocaleDateString('es-MX', { month: 'long', year: 'numeric' }).replace(/^./, (x) => x.toUpperCase());
   $('titulo').textContent = 'Diario';
   const r = resumen(prefijo);
   const mover = (paso) => {
@@ -2035,7 +2051,7 @@ function vistaDiario(c) {
       })));
   }
   if (r.total) {
-    c.append(crear('h2', { className: 'seccion', textContent: 'Lo que más floreció' }), lista(r.canciones.slice(0, 5)),
+    c.append(crear('h2', { className: 'seccion', textContent: 'Lo que más ardió' }), lista(r.canciones.slice(0, 5)),
       crear('button', { className: 'pastilla primario personalizar', onclick: () => mostrarPostal(nombre,
         `${r.total} reproducciones · ${can(r.canciones.length)}`, `Mi canción: ${r.canciones[0].titulo}. Mi artista: ${r.artista}.`, r.canciones.slice(0, 9)) },
       icono('destello'), 'Crear postal'));
@@ -2068,9 +2084,9 @@ function vistaCarpetas(c) {
 function compartirJardin() {
   const elegidas = [...new Set([...porIds([...favoritas]), ...masOidas()])];
   if (!elegidas.length) return aviso('Marca favoritas o escucha algunas canciones primero', 4000);
-  const datos = JSON.stringify({ app: 'cristal-jardin', nombre: leerPerfil().nombre || 'Un jardín amigo',
+  const datos = JSON.stringify({ app: 'cristal-jardin', nombre: leerPerfil().nombre || 'Un alma amiga',
     canciones: elegidas.slice(0, 300).map((p) => [p.titulo, p.artista]) });
-  const archivo = `cristal-jardin-${claveDia()}.json`;
+  const archivo = `cristal-capilla-${claveDia()}.json`;
   if (nativo?.guardarArchivo) return nativo.guardarArchivo(archivo, datos);
   const url = URL.createObjectURL(new Blob([datos], { type: 'application/json' }));
   crear('a', { href: url, download: archivo }).click();
@@ -2080,7 +2096,7 @@ function unirJardin(r) {
   const suyas = new Set((Array.isArray(r.canciones) ? r.canciones : []).map((x) => clave(String(x?.[0]), String(x?.[1]))));
   const comunes = pistas.filter((p) => suyas.has(clave(p.titulo, p.artista)));
   if (!comunes.length) return aviso('No tienen canciones en común todavía', 5000);
-  const nombre = `Jardín con ${String(r.nombre || 'alguien').slice(0, 30)}`;
+  const nombre = `Capilla con ${String(r.nombre || 'alguien').slice(0, 30)}`;
   let l = listas.find((x) => x.nombre === nombre);
   if (!l) listas.push(l = { id: `jardin-${Date.now()}`, nombre, ids: [], maceta: 'cerezo' });
   l.ids = comunes.map((p) => p.id);
@@ -2091,7 +2107,7 @@ function unirJardin(r) {
 
 /* ---------- Rincón mágico: la puerta a todo lo nuevo ---------- */
 function vistaMagia(c) {
-  $('titulo').textContent = 'Rincón';
+  $('titulo').textContent = 'Arcanos';
   const grupo = (titulo, ...hijos) => [crear('h2', { className: 'seccion', textContent: titulo }), crear('div', { className: 'mosaicos amplios' }, ...hijos)];
   c.append(
     crear('h2', { className: 'seccion', textContent: 'Tu ánimo hoy' }),
@@ -2102,13 +2118,13 @@ function vistaMagia(c) {
     })),
     ...grupo('Para ti',
       mosaico('Música por ánimo', 'Cristal la separa por ti', icono('destello'), () => ir('animos')),
-      mosaico('Ruleta de semillas', 'Una canción al azar', icono('azar'), ruleta),
+      mosaico('Ruleta del destino', 'Una canción al azar', icono('azar'), ruleta),
       mosaico('Diario musical', 'Calendario y tu año', icono('reloj'), () => ir('diario')),
       mosaico('Cápsula', 'Recuerdos y cartas', icono('capsula'), () => ir('recuerdos')),
-      mosaico('Dos jardines', 'Compartir y unir', icono('corazon'), () => hoja('Dos jardines en uno',
+      mosaico('Dos almas', 'Compartir y unir', icono('corazon'), () => hoja('Dos almas en una',
         item('Compartir el mío', hacer(compartirJardin)), item('Abrir el de alguien', hacer(() => $('inRespaldo').click()))))),
     ...grupo('Momentos',
-      mosaico('Concentración', `${arboles.length} árboles`, icono('brote'), concentracion),
+      mosaico('Concentración', `${arboles.length} velas`, icono('brote'), concentracion),
       mosaico('Modo dormir', 'Cielo y volumen suave', icono('luna'), modoDormir),
       mosaico('Modo coche', 'Botones enormes', icono('sig'), modoCoche),
       mosaico('Biblioteca', 'Ordenar y revisar', icono('carpeta'), () => ir('biblioteca'))));
@@ -2157,7 +2173,7 @@ function vistaRevisar(c) {
   c.append(crear('p', { className: 'nota', textContent: {
     duplicadas: 'Tienen el mismo título y artista. Con ⋯ puedes quitar la que sobre.',
     sinportada: 'Con ⋯ → Más opciones → Cambiar portada puedes ponerles una.',
-    nunca: 'Canciones que aún no has escuchado: buenas candidatas a semilla.',
+    nunca: 'Canciones que aún no has escuchado: buenas candidatas para encender.',
     sinanimo: 'Escúchalas desde Rincón → Música por ánimo, o márcalas con ⋯ → Más opciones.' }[vista.clave] }), botonesDeLista(orden_), lista(orden_));
 }
 
@@ -2467,54 +2483,19 @@ async function transferir(vieja, nueva) {
   if (vieja.editado) Object.assign(nueva, { titulo: vieja.titulo, artista: vieja.artista, album: vieja.album, artistaAlbum: vieja.artistaAlbum, editado: true });
 }
 
-/* ---------- Jardín inmersivo ---------- */
-// Pétalo con forma natural, nervadura y brillo, desde el centro (40,40) hacia arriba
-function petalo(largo, ancho, clase, giro) {
-  const y = 40 - largo;
-  return svg('g', { transform: `rotate(${giro} 40 40)` },
-    svg('path', { class: clase, d: `M40 40C${40 - ancho} ${40 - largo * 0.35} ${40 - ancho * 0.9} ${y - 1} ${40 - 2} ${y + 1}Q40 ${y + 4} 42 ${y + 1}C${40 + ancho * 0.9} ${y - 1} ${40 + ancho} ${40 - largo * 0.35} 40 40Z` }),
-    svg('path', { class: 'vena', d: `M40 37Q${40 - ancho * 0.15} ${40 - largo * 0.5} 40 ${y + 8}` }));
-}
-const corona = (n, largo, ancho, clase, desfase = 0) => Array.from({ length: n }, (_, i) =>
-  petalo(largo, ancho, typeof clase === 'string' ? clase : clase[i % clase.length], (360 / n) * i + desfase));
-function estambres(r, fondo, punto) {
-  return [svg('circle', { cx: 40, cy: 40, r, class: fondo }),
-    ...Array.from({ length: 11 }, (_, i) => {
-      const a = i * 2.4, d = Math.sqrt(i / 11) * r * 0.82;
-      return svg('circle', { cx: 40 + Math.cos(a) * d, cy: 40 + Math.sin(a) * d, r: r * 0.13, class: punto });
-    }),
-    svg('circle', { cx: 40 - r * 0.3, cy: 40 - r * 0.35, r: r * 0.28, fill: '#fff6' })];
-}
-
-const HIERBA = (color, alto) => {
-  let d = '';
-  for (let x = 0; x < 200; x += 7) {
-    const h = alto * (0.5 + ((x * 37) % 53) / 106);
-    d += `M${x} 60Q${x + 1} ${60 - h * 0.6} ${x + ((x % 3) - 1) * 9} ${60 - h}Q${x + 5} ${60 - h * 0.5} ${x + 8} 60Z`;
-  }
-  return `url("data:image/svg+xml,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="200" height="60"><path fill="${color}" d="${d}"/></svg>`)}")`;
-};
-function colinas(clase, color, copa, base) {
-  const arbol = (x, y, r) => `<rect x="${x - 3}" y="${y}" width="6" height="${r * 1.4}" fill="#6b4f3f"/><circle cx="${x}" cy="${y}" r="${r}" fill="${copa}"/><circle cx="${x - r * 0.7}" cy="${y + r * 0.35}" r="${r * 0.7}" fill="${copa}"/><circle cx="${x + r * 0.7}" cy="${y + r * 0.3}" r="${r * 0.75}" fill="${copa}"/>`;
-  const dibujo = `<svg xmlns="http://www.w3.org/2000/svg" width="480" height="220">${[[60, 96, 24], [185, 70, 17], [330, 104, 30], [430, 82, 18]].map(([x, y, r]) => arbol(x, y + base, r)).join('')}<path fill="${color}" d="M0 ${130 + base}Q90 ${80 + base} 200 ${122 + base}T480 ${130 + base}V220H0Z"/></svg>`;
-  const capa = crear('div', { className: `colinas ${clase}` });
-  capa.style.backgroundImage = `url("data:image/svg+xml,${encodeURIComponent(dibujo)}")`;
-  return capa;
-}
-
+/* ---------- La capilla ---------- */
 const INSECTOS = [
-  ['mariposa', 'Mariposa', 1], ['abeja', 'Abeja', 3], ['catarina', 'Catarina', 6], ['libelula', 'Libélula', 10], ['luciernaga-oro', 'Luciérnaga dorada', 20],
+  ['polilla', 'Polilla', 1], ['murcielago', 'Murciélago', 3], ['cuervo', 'Cuervo', 6], ['arana', 'Araña', 10], ['fuego-fatuo', 'Fuego fatuo', 20],
 ];
 const artistasOidos = () => new Set(pistas.filter((p) => conteo[p.id]).map((p) => p.artista)).size;
 function insecto(tipo) {
-  const el = (cx, cy, rx, ry, fill, giro = 0) => svg('ellipse', { cx, cy, rx, ry, fill, transform: `rotate(${giro} ${cx} ${cy})` });
-  const alas = (c1, c2, ...m) => svg('g', { class: 'alas' }, ...m.map(([cx, cy, rx, ry, g], i) => el(cx, cy, rx, ry, i % 2 ? c2 : c1, g)));
+  const el = (cx, cy, rx, ry, fill, giro = 0, extra = {}) => svg('ellipse', { cx, cy, rx, ry, fill, transform: `rotate(${giro} ${cx} ${cy})`, ...extra });
   const dibujos = {
-    mariposa: [alas('#ff9fc0', '#ffd1e0', [12, 12, 11, 8, 30], [28, 12, 11, 8, -30], [14, 26, 7, 6, -20], [26, 26, 7, 6, 20]), el(20, 19, 2, 11, '#5b3a4a')],
-    abeja: [alas('#ffffffcc', '#ffffffcc', [15, 11, 6, 9, -30], [25, 11, 6, 9, 30]), el(20, 22, 12, 9, '#ffd34d'), el(18, 22, 2.5, 9, '#3a2c20'), el(25, 22, 2.5, 8, '#3a2c20'), el(32, 20, 3, 3, '#3a2c20')],
-    catarina: [el(20, 22, 12, 11, '#e5484d'), el(20, 11, 6, 5, '#2b2226'), el(20, 22, 0.8, 11, '#2b2226'), el(14, 19, 2.5, 2.5, '#2b2226'), el(26, 19, 2.5, 2.5, '#2b2226'), el(15, 27, 2, 2, '#2b2226'), el(25, 27, 2, 2, '#2b2226')],
-    libelula: [alas('#cdf3ffbb', '#e6fbffbb', [10, 14, 11, 3.5, 15], [30, 14, 11, 3.5, -15], [11, 21, 10, 3, -12], [29, 21, 10, 3, 12]), el(20, 22, 2.2, 15, '#3aa6b9'), el(20, 7, 4, 4, '#2d7f8e')],
-    'luciernaga-oro': [el(20, 20, 14, 14, '#fff3a044'), el(20, 20, 7, 7, '#fff3a0'), el(20, 15, 3, 5, '#8a6d2f')],
+    polilla: [svg('g', { class: 'alas' }, el(12, 14, 11, 8, 28, { fill: '#e9eef0' }), el(28, 14, 11, 8, -28, { fill: '#e9eef0' }), el(14, 26, 7, 6, -18, { fill: '#c5d0d4' }), el(26, 26, 7, 6, 18, { fill: '#c5d0d4' })), el(20, 20, 2, 11, '#3b3f44')],
+    murcielago: [svg('g', { class: 'alas' }, svg('path', { d: 'M20 21C15 13 7 13 2 18c4 0 6 3 8 6 3-2 6-1 10 4 4-5 7-6 10-4 2-3 4-6 8-6-5-5-13-5-18 3z', fill: '#0b0f13', stroke: '#6f8794', 'stroke-width': 1 })), el(20, 23, 3, 5, '#0b0f13'), svg('path', { d: 'M18 18l1 3 1-3 1 3 1-3', stroke: '#6f8794', 'stroke-width': .8, fill: 'none' })],
+    cuervo: [svg('g', { class: 'alas' }, svg('path', { d: 'M20 22C12 12 4 14 1 20c5-1 8 1 11 4zM20 22c8-10 16-8 19-2-5-1-8 1-11 4z', fill: '#0b0f13', stroke: '#6f8794', 'stroke-width': 1 })), el(20, 24, 6, 4, '#0b0f13', 0, { stroke: '#6f8794', 'stroke-width': 1 }), svg('path', { d: 'M25 22l7 2-7 1z', fill: '#3a444b' })],
+    arana: [svg('path', { d: 'M20 0V16', stroke: '#9fb3bb', 'stroke-width': .8 }), el(20, 22, 5, 5.500, '#0b0f13', 0, { stroke: '#6f8794', 'stroke-width': 1 }), svg('path', { d: 'M15 20l-8-5M15 23l-9 2M15 25l-7 7M25 20l8-5M25 23l9 2M25 25l7 7', stroke: '#0b0f13', 'stroke-width': 1.300, fill: 'none' }), svg('circle', { cx: 20, cy: 24, r: 1.500, fill: SANGRE })],
+    'fuego-fatuo': [svg('circle', { cx: 20, cy: 20, r: 15, fill: '#bfe6f044' }), svg('circle', { cx: 20, cy: 20, r: 8, fill: '#bfe6f0aa' }), svg('circle', { cx: 20, cy: 20, r: 4, fill: '#fff' })],
   };
   return svg('svg', { viewBox: '0 0 40 40', 'aria-hidden': 'true', fill: 'none' }, ...dibujos[tipo]);
 }
@@ -2533,119 +2514,101 @@ function tarjetaFlor(p) {
 }
 
 function pintarJardin() {
-  const mundo = $('mundoJardin');
+  const mundo = $('mundoCapilla');
   const previo = mundo.querySelector('.paseo')?.scrollLeft || 0;
   const todas = plantadas();
   const vivas = todas.length > 160
     ? [...todas].sort((a, b) => (conteo[b.id] || 0) - (conteo[a.id] || 0)).slice(0, 160).sort((a, b) => semillaDe(a.id) - semillaDe(b.id))
     : todas;
   const momento = momentoDelDia();
-  const FILAS = 4, PASO = 96;
+  const FILAS = 4, PASO = 92;
   const columnas = Math.max(Math.ceil(vivas.length / FILAS), 1);
   const ancho = Math.max(innerWidth, columnas * PASO + 110);
 
-  const prado = crear('div', { className: 'prado' });
-  prado.style.width = `${ancho}px`;
-  for (let f = 0; f < FILAS; f++) {
-    const mata = crear('div', { className: `mata m${f}` });
-    mata.style.backgroundImage = HIERBA(['#6fa05c', '#5b9150', '#478044', '#336b39'][f], 56);
-    prado.append(mata);
-  }
-  const SILVESTRES = ['#ffffff', '#ffe27a', '#ffb3cb', '#cdb8ff', '#ffc08a'];
-  for (let i = 0; i < Math.min(Math.round(ancho / 9), 220); i++) {
-    const f = i % 3;
-    const flor = crear('i', { className: `silvestre s${f}` });
-    const azar = (k) => { const v = Math.sin((i + 1) * k) * 43758.5453; return v - Math.floor(v); };
-    flor.style.cssText = `left:${azar(12.9898) * (ancho - 10)}px;bottom:${[62, 43, 22][f] + azar(78.233) * 17}%;--c:${SILVESTRES[Math.floor(azar(39.425) * SILVESTRES.length)]};animation-delay:-${azar(5.17) * 4}s`;
-    prado.append(flor);
-  }
+  const nave = crear('div', { className: 'nave' });
+  nave.style.width = `${ancho}px`;
+  nave.append(crear('div', { className: 'suelo' }));
+  // Cirios largos ganados en las sesiones de concentración
+  arboles.slice(-12).forEach((a, i) => {
+    const e = svg('svg', { viewBox: '0 0 40 120', class: 'arbol', fill: 'none' },
+      svg('path', { d: 'M8 118h24l-3-8H11z', fill: '#8da0a8', stroke: TINTA }),
+      svg('rect', { x: 12, y: 40, width: 16, height: 70, rx: 2, fill: '#efe8d6', stroke: TINTA, 'stroke-width': 1.200 }),
+      svg('path', { d: 'M12 46q4 8 8 3t8 3', fill: 'none', stroke: '#c9c0a6' }),
+      svg('path', { class: 'llama-c', d: 'M20 18c-4 5-5 8-5 11a5 5 0 0 0 10 0c0-3-1-6-5-11z', fill: '#ffb84d' }));
+    e.style.cssText = `left:${(i * 173 + 40) % Math.max(ancho - 60, 1)}px`;
+    nave.append(e);
+  });
   vivas.forEach((p, i) => {
     const s = semillaDe(p.id);
-    // Pocas flores: se reparten por el ancho visible en vez de amontonarse
     const pocas = vivas.length < 12;
     const fila_ = pocas ? [2, 1, 3, 0][i % 4] : i % FILAS;
     const x = pocas ? 18 + (i * (ancho - 130)) / Math.max(vivas.length - 1, 1) + (s % 16)
-      : 14 + Math.floor(i / FILAS) * PASO + (s % 34) + (fila_ % 2) * 36;
-    const flor = crear('button', {
-      className: `flor e-${etapa(p)} f${fila_}`, ariaLabel: `${p.titulo}, ${p.artista}`,
+      : 14 + Math.floor(i / FILAS) * PASO + (s % 30) + (fila_ % 2) * 34;
+    const vela = crear('button', {
+      className: `cirio e-${etapa(p)} f${fila_}`, ariaLabel: `${p.titulo}, ${p.artista}`,
       onclick: () => { reproducirLista(vivas, vivas.indexOf(p), false); tarjetaFlor(p); },
     }, dibujarFlor(p), crear('small', { textContent: p.titulo }));
-    flor.dataset.id = p.id;
-    flor.classList.toggle('activa', cola[indice]?.id === p.id);
-    flor.style.left = `${Math.min(x, ancho - 100)}px`;
-    flor.style.setProperty('--retraso', `-${(s % 50) / 10}s`);
-    colorDe(p).then((t) => flor.style.setProperty('--tono', (t + (s % 37) - 18 + 360) % 360));
-    flor.style.setProperty('--alto', `${(s % 7) - 3}%`);
-    flor.style.setProperty('--talla', 0.86 + (s % 29) / 100);
-    prado.append(flor);
+    vela.dataset.id = p.id;
+    vela.classList.toggle('activa', cola[indice]?.id === p.id);
+    vela.style.left = `${Math.min(x, ancho - 90)}px`;
+    vela.style.setProperty('--retraso', `-${(s % 50) / 10}s`);
+    colorDe(p).then((t) => vela.style.setProperty('--tono', (t + (s % 37) - 18 + 360) % 360));
+    vela.style.setProperty('--alto', `${(s % 7) - 3}%`);
+    nave.append(vela);
   });
-  // Árboles ganados en las sesiones de concentración
-  arboles.slice(-12).forEach((a, i) => {
-    const e = svg('svg', { viewBox: '0 0 80 100', class: 'arbol', fill: 'none' },
-      svg('path', { d: 'M36 100l2-44h6l2 44z', fill: '#7a5842' }),
-      ...[[40, 36, 28], [22, 50, 17], [60, 49, 18], [40, 20, 18]].map(([cx, cy, r], k) => svg('circle', { cx, cy, r, fill: k % 2 ? '#7fb86a' : '#68a35c' })),
-      ...[[30, 34], [52, 28], [48, 50], [22, 52]].map(([cx, cy]) => svg('circle', { cx, cy, r: 3, fill: '#ffc4d6' })));
-    e.style.left = `${(i * 173 + 40) % Math.max(ancho - 90, 1)}px`;
-    prado.prepend(e);
-  });
+  for (let i = 0; i < Math.min(Math.round(ancho / 70), 30); i++) {
+    const a = crear('i', { className: 'ascua' });
+    const azar = (k) => { const v = Math.sin((i + 1) * k) * 43758.5453; return v - Math.floor(v); };
+    a.style.cssText = `left:${azar(12.9898) * (ancho - 10)}px;bottom:${12 + azar(78.233) * 52}%;animation-delay:-${azar(5.17) * 7}s;animation-duration:${5 + azar(9.1) * 5}s`;
+    nave.append(a);
+  }
 
-  const paseo = crear('div', { className: 'paseo' }, prado);
-  const lejos = colinas('lejos', '#9cc79a', '#8fb98f', 0);
-  const cerca = colinas('cerca', '#7aae6d', '#5f9a5c', 22);
+  const paseo = crear('div', { className: 'paseo' }, nave);
+  const lejos = crear('div', { className: 'arcada lejos' });
+  const cerca = crear('div', { className: 'arcada cerca' });
   paseo.onscroll = () => {
-    lejos.style.backgroundPositionX = `${-paseo.scrollLeft * 0.15}px`;
-    cerca.style.backgroundPositionX = `${-paseo.scrollLeft * 0.4}px`;
+    lejos.style.backgroundPositionX = `${-paseo.scrollLeft * 0.12}px`;
+    cerca.style.backgroundPositionX = `${-paseo.scrollLeft * 0.35}px`;
   };
 
   const ganados = INSECTOS.filter(([, , meta]) => artistasOidos() >= meta);
-  const volando = [...ganados.map(([t]) => t), ...logrados().map(() => 'mariposa')].slice(0, 9).map((t, i) => {
+  const volando = [...ganados.map(([t]) => t), ...logrados().map(() => 'polilla')].slice(0, 9).map((t, i) => {
     const b = crear('span', { className: `bicho ${t}` }, insecto(t));
-    b.style.cssText = `left:${6 + (i * 37) % 80}%;top:${26 + (i * 17) % 42}%;animation-delay:-${i * 2.3}s;animation-duration:${11 + (i % 4) * 3}s`;
+    b.style.cssText = `left:${6 + (i * 37) % 80}%;top:${22 + (i * 17) % 40}%;animation-delay:-${i * 2.3}s;animation-duration:${11 + (i % 4) * 3}s`;
     return b;
   });
-  const luces = Array.from({ length: 22 }, (_, i) => {
-    const l = crear('i', { className: 'luciernaga' });
-    l.style.cssText = `left:${(i * 31) % 96}%;top:${28 + (i * 23) % 64}%;animation-delay:-${i * 0.6}s`;
-    return l;
-  });
-  const estrellas = Array.from({ length: 36 }, (_, i) => {
-    const e = crear('i', { className: 'estrella' });
-    e.style.cssText = `left:${(i * 47) % 98}%;top:${(i * 29) % 40}%;animation-delay:-${i * 0.4}s`;
-    return e;
-  });
   const redondo = (nombre, etiqueta, onclick) => crear('button', { className: 'j-boton', ariaLabel: etiqueta, title: etiqueta, onclick }, icono(nombre));
-  const saludos = { amanecer: 'El jardín despierta', dia: 'Tu jardín al sol', atardecer: 'Hora dorada', noche: 'El jardín sueña' };
+  const saludos = { amanecer: 'La capilla despierta', dia: 'Tu capilla a la luz', atardecer: 'Hora de ámbar', noche: 'La capilla vela' };
 
   mundo.className = momento;
   mundo.replaceChildren(...[
-    ...estrellas, crear('div', { className: 'astro' }),
-    crear('div', { className: 'nube n1' }), crear('div', { className: 'nube n2' }),
-    lejos, cerca, paseo, ...volando, ...luces,
+    crear('div', { className: 'vitral' }), crear('div', { className: 'rayos' }),
+    lejos, cerca, crear('div', { className: 'niebla n1' }), paseo, crear('div', { className: 'niebla n2' }), ...volando,
     crear('div', { className: 'primer-plano' }),
     crear('header', {},
-      redondo('abajo', 'Salir del jardín', () => ir('inicio')),
+      redondo('abajo', 'Salir de la capilla', () => ir('inicio')),
       crear('div', {}, crear('h2', { textContent: saludos[momento] }),
-        crear('small', { textContent: `${todas.length} flores · ${pistas.length - todas.length} semillas` }))),
+        crear('small', { textContent: `${todas.length} velas · ${pistas.length - todas.length} dormidas` }))),
     crear('nav', { className: 'j-lado' },
-      redondo('destello', 'Regar una semilla', () => {
+      redondo('destello', 'Encender una vela', () => {
         const dormidas = pistas.filter((p) => etapa(p) === 'semilla');
-        if (!dormidas.length) return aviso('Ya no quedan semillas');
+        if (!dormidas.length) return aviso('Ya no quedan velas por encender');
         const p = dormidas[Math.floor(Math.random() * dormidas.length)];
         reproducirLista([p], 0, false);
         tarjetaFlor(p);
-        aviso('Semilla regada: brotará al escucharla', 3000);
+        aviso('Vela elegida: arderá al escucharla', 3000);
       }),
-      redondo('nota', 'Sonidos del jardín', () => {
-        const orden_ = ['', 'grillos', 'arroyo', 'lluvia'];
+      redondo('nota', 'Sonidos de la capilla', () => {
+        const orden_ = ['', 'viento', 'organo', 'lluvia'];
         const sig = orden_[(orden_.indexOf(sonidoActual) + 1) % orden_.length];
         sonar(sig);
         aviso(sig ? SONIDOS[sig] : 'Silencio', 2000);
       }),
-      redondo('letra', 'Qué significa cada flor', () => hoja('Tu jardín',
-        ...['Brote: recién escuchada', 'Flor: escuchada 3 veces', 'Gran flor: escuchada 10 veces', 'Halo dorado: favorita', 'Mariposa blanca: guarda un recuerdo', 'Árboles: sesiones de concentración']
+      redondo('letra', 'Qué significa cada vela', () => hoja('Tu capilla',
+        ...['Llama pequeña: recién escuchada', 'Vela con sello: escuchada 3 veces', 'Candelabro: escuchada 10 veces', 'Halo dorado: favorita', 'Polilla blanca: guarda un recuerdo', 'Cirios largos: sesiones de concentración']
           .map((t) => crear('p', { className: 'item', textContent: t })),
-        crear('p', { className: 'item', textContent: `Insectos por artistas escuchados (${artistasOidos()}): ${INSECTOS.map(([, n, m]) => `${n} ${m}`).join(', ')}` })))),
-    !vivas.length && crear('p', { className: 'sin-flores', textContent: 'Tu jardín espera su primera flor. Toca el destello para regar una semilla.' }),
+        crear('p', { className: 'item', textContent: `Visitantes por artistas escuchados (${artistasOidos()}): ${INSECTOS.map(([, n, m]) => `${n} ${m}`).join(', ')}` })))),
+    !vivas.length && crear('p', { className: 'sin-flores', textContent: 'Tu capilla espera su primera vela. Toca la chispa para encender una canción dormida.' }),
     crear('div', { id: 'tarjetaFlor', hidden: true })].filter(Boolean));
   mundo.hidden = false;
   paseo.scrollLeft = previo;
@@ -2672,7 +2635,7 @@ const lista = (items, opciones) => crear('div', {}, ...items.map((p, i) => fila(
 
 function tarjeta(titulo, sub, img, onclick, redonda) {
   return crear('button', { className: 'tarjeta' + (redonda ? ' redonda' : ''), onclick },
-    crear('img', { src: img, alt: '', loading: 'lazy' }),
+    crear('span', { className: 'arco' }, crear('img', { src: img, alt: '', loading: 'lazy' })),
     crear('b', { textContent: titulo }),
     crear('small', { textContent: sub }));
 }
@@ -2706,7 +2669,7 @@ function pintar() {
   document.body.dataset.seccion = seccion;
   $('busqueda').hidden = vista.nombre !== 'buscar';
   c.replaceChildren();
-  if (vista.nombre !== 'jardin') { $('mundoJardin').hidden = true; $('mundoJardin').replaceChildren(); }
+  if (vista.nombre !== 'jardin') { $('mundoCapilla').hidden = true; $('mundoCapilla').replaceChildren(); }
 
   if (!pistas.length && vista.nombre !== 'personalizar') {
     c.append(crear('div', { className: 'vacio vidrio' },
@@ -2949,7 +2912,7 @@ async function cargar({ desde = 0, tocar = true } = {}) {
   tenir(p);
   $('tTotal').textContent = tiempo(p.duracion);
   document.querySelectorAll('.fila, .flor').forEach((f) => f.classList.toggle('activa', f.dataset.id === p.id));
-  if (!$('mundoJardin').hidden) tarjetaFlor(p);
+  if (!$('mundoCapilla').hidden) tarjetaFlor(p);
   pintarCola();
   enviarCaratula(p);
   pintarCorazon();
@@ -3051,11 +3014,7 @@ $('volumen').oninput = ajustarVolumen;
 // iOS controla el volumen solo con los botones físicos
 if (/iPhone|iPad/.test(navigator.userAgent)) document.querySelector('.volumen').hidden = true;
 
-const avanzar = (r) => {
-  const b = $('barraViva');
-  b.style.setProperty('--avance', `${r * 100}%`);
-  b.style.setProperty('--vy', `${(vidY(r * (Number(b.dataset.w) || 320)) - 20).toFixed(1)}px`);
-};
+const avanzar = (r) => $('barraViva').style.setProperty('--avance', `${r * 100}%`);
 audio.ontimeupdate = () => {
   if (puntoB != null && audio.currentTime >= puntoB) audio.currentTime = puntoA;
   if (suave || dormirSuave) ajustarVolumen();
